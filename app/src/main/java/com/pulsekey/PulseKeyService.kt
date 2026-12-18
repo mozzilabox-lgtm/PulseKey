@@ -2,6 +2,7 @@ package com.pulsekey
 
 import android.annotation.SuppressLint
 import android.inputmethodservice.InputMethodService
+import android.widget.FrameLayout
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
@@ -50,12 +51,19 @@ class PulseKeyService : InputMethodService() {
                 view?.evaluateJavascript(SHIM, null)
             }
         }
-        wv.layoutParams = ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            (350 * resources.displayMetrics.density).toInt()
-        )
         wv.loadUrl("file:///android_asset/index.html")
-        return wv
+        val h = (350 * resources.displayMetrics.density).toInt()
+        val box = FrameLayout(this)
+        box.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h)
+        box.addView(wv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        return box
+    }
+
+    override fun onComputeInsets(outInsets: android.inputmethodservice.InputMethodService.Insets) {
+        super.onComputeInsets(outInsets)
+        if (!isFullscreenMode) {
+            outInsets.contentTopInsets = outInsets.visibleTopInsets
+        }
     }
 
     companion object {
