@@ -75,6 +75,8 @@ class PulseKeyService : InputMethodService() {
   o.style.display='none';
   var kb=document.getElementById('kb');if(kb)kb.classList.remove('hide');
   var f=document.getElementById('fab');if(f)f.style.display='none';
+  ['chips','at'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});
+  var h=document.querySelector('header');if(h)h.style.display='none';
   var st=o.setRangeText.bind(o);
   o.setRangeText=function(rep,s,e,mode){
     var removed=o.value.slice(s,e);
