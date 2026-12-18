@@ -52,7 +52,7 @@ class PulseKeyService : InputMethodService() {
         }
         wv.layoutParams = ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            (300 * resources.displayMetrics.density).toInt()
+            (350 * resources.displayMetrics.density).toInt()
         )
         wv.loadUrl("file:///android_asset/index.html")
         return wv
@@ -65,6 +65,8 @@ class PulseKeyService : InputMethodService() {
   var o=document.getElementById('out');
   if(!o||!window.Android)return;
   o.style.display='none';
+  var kb=document.getElementById('kb');if(kb)kb.classList.remove('hide');
+  var f=document.getElementById('fab');if(f)f.style.display='none';
   var st=o.setRangeText.bind(o);
   o.setRangeText=function(rep,s,e,mode){
     var removed=o.value.slice(s,e);

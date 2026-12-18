@@ -67,8 +67,7 @@ h1{margin:0;font:700 20px var(--ff);flex:1;letter-spacing:.01em}
 [data-fo] .key,[data-fo] h1,[data-fo] #sug button,[data-fo] #pn h2{font-family:var(--fo)!important}
 [data-q='1'] .key,[data-q='0'] .key{clip-path:none}[data-q='1'] .key::before,[data-q='0'] .key::before,[data-q='0'] .key::after{display:none}[data-q='0'] .key{box-shadow:none;animation:none;transition:none}#kb.ol{right:auto;width:82%}#kb.or{left:auto;width:82%}
 @media(prefers-reduced-motion:reduce){.key,#pn{animation:none}}
-</style>
-<script>document.body.dataset.t="material"</script>
+</style></head><body data-t="material">
 <header><button class="tg" id="tmn" aria-label="Меню">☰</button><h1>PulseKey</h1><button class="tg" id="tsnd" aria-label="Звук">♪</button><button class="tg" id="tvib" aria-label="Вибрация">≈</button></header>
 <div class="chips" id="chips"></div>
 <div id="at"></div><textarea id="out" inputmode="none" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="Печатай здесь. Напиши «привте» и поставь пробел: автозамена исправит слово, а ⌫ вернёт как было. Долгое нажатие даёт цифры и ё."></textarea>
@@ -304,3 +303,4 @@ addEventListener('deviceorientation',e=>{tilt=e.gamma||0});
 new ResizeObserver(size).observe(kb);addEventListener('resize',size);
 apply();size();setTheme(S.t);sug();requestAnimationFrame(loop);
 </script>
+</body></html>
