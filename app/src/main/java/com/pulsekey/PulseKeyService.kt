@@ -52,10 +52,10 @@ class PulseKeyService : InputMethodService() {
             }
         }
         wv.loadUrl("file:///android_asset/index.html")
-        val h = (350 * resources.displayMetrics.density).toInt()
+        val h = (345 * resources.displayMetrics.density).toInt()
         val box = FrameLayout(this)
         box.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h)
-        box.addView(wv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        box.addView(wv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, h))
         return box
     }
 
