@@ -59,6 +59,9 @@ class PulseKeyService : InputMethodService() {
         return box
     }
 
+    // Never take over the whole screen (no extracted full-screen text view in landscape or when the app asks).
+    override fun onEvaluateFullscreenMode(): Boolean = false
+
     override fun onComputeInsets(outInsets: android.inputmethodservice.InputMethodService.Insets) {
         super.onComputeInsets(outInsets)
         if (!isFullscreenMode) {
