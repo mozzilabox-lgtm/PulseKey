@@ -2,6 +2,8 @@ package com.pulsekey
 
 import android.annotation.SuppressLint
 import android.content.ClipData
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.Configuration
@@ -38,6 +40,11 @@ class PulseKeyService : InputMethodService() {
     private var box: FrameLayout? = null
     private var heightDp = 350
     @Volatile private var pageLoaded = false
+    private val settingsReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: android.content.Intent?) {
+            if (pageLoaded) main.post { js("window.PK&&PK.refreshSettings();window.PK&&PK.ready&&PK.ready()") }
+        }
+    }
 
     // Time of the last edit made by the keyboard itself; the field's own reports are ignored right after it.
     @Volatile private var lastOwnEdit = 0L
@@ -400,6 +407,8 @@ class PulseKeyService : InputMethodService() {
 
     override fun onCreate() {
         super.onCreate()
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(settingsReceiver, IntentFilter("com.pulsekey.SETTINGS_CHANGED"), Context.RECEIVER_NOT_EXPORTED)
+        else @Suppress("DEPRECATION") registerReceiver(settingsReceiver, IntentFilter("com.pulsekey.SETTINGS_CHANGED"))
         buildWeb()
     }
 
@@ -453,6 +462,7 @@ class PulseKeyService : InputMethodService() {
     }
 
     override fun onDestroy() {
+        try { unregisterReceiver(settingsReceiver) } catch (_: Exception) { }
         main.removeCallbacksAndMessages(null)
         web?.destroy()
         web = null
