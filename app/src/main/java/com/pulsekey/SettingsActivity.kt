@@ -179,7 +179,7 @@ class SettingsActivity : Activity() {
         val quick=card(page,"Быстрые настройки")
         toggle(quick,"Звук клавиш","sound")
         toggle(quick,"Вибрация","vibration")
-        toggle(quick,"Анимация нажатий","instantCorrection")
+        toggle(quick,"Анимация нажатий","keyAnimation")
     }
     private fun typing(){
         val p=card(page,"Умный ввод","Исправление опечаток и подсказки во время набора")
