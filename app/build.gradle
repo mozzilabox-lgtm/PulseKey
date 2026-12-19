@@ -26,4 +26,6 @@ android {
     kotlinOptions { jvmTarget = '17' }
 }
 
-dependencies {}
+dependencies {
+    implementation 'com.google.mlkit:translate:17.0.3'
+}
