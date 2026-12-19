@@ -144,9 +144,10 @@ class SettingsActivity : Activity() {
         toggle(typing, "Автоматическая пунктуация", "punctuation", true)
         toggle(typing, "Заглавная буква в начале предложения", "autoCapitalization", true)
 
-        val translate = panel("Переводчик", "Офлайн-словарь работает без интернета")
-        spinner(translate, "Язык перевода по умолчанию", listOf("Английский", "Русский", "Авто"), listOf("Английский", "Русский", "Авто").indexOf(prefs.getString("translatorTarget", "Английский"))) { i ->
-            prefs.edit().putString("translatorTarget", listOf("Английский", "Русский", "Авто")[i]).apply()
+        val translate = panel("Переводчик", "Языковая модель загружается один раз, затем перевод работает на устройстве без сети")
+        val translationLanguages = listOf("Английский", "Русский", "Авто", "Испанский", "Немецкий", "Французский", "Китайский", "Японский", "Турецкий", "Украинский", "Итальянский", "Португальский", "Польский", "Корейский", "Арабский", "Хинди")
+        spinner(translate, "Язык перевода по умолчанию", translationLanguages, translationLanguages.indexOf(prefs.getString("translatorTarget", "Английский")).coerceAtLeast(0)) { i ->
+            prefs.edit().putString("translatorTarget", translationLanguages[i]).apply()
         }
         translate.addView(text("Сейчас встроенный офлайн-словарь поддерживает русский и английский. Для полноценного перевода нужен отдельный языковой пакет.", 12f).apply {
             setTextColor(0xFFADB8D0.toInt()); setPadding(0, dp(10), 0, 0)
