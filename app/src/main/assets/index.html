@@ -178,7 +178,38 @@ const cw=()=>{const m=out.value.slice(0,out.selectionStart).match(/\p{L}+$/u);re
 function after(){const v=out.value.slice(0,out.selectionStart);if(S.mode=='abc'&&S.shift!==2){S.shift=(!S.cap||PLAIN?0:!v||/\n$/.test(v)||/[.!?]\s+$/.test(v))?1:0;lab()}sug()}
 function ins(t){AC=null;out.focus({preventScroll:true});out.setRangeText(t,out.selectionStart,out.selectionEnd,'end');after()}
 const del=(a,b)=>{if(a.length-b.length!=1)return 0;let i=0;while(b[i]===a[i])i++;return a.slice(i+1)===b.slice(i)&&(i<b.length||a[i]===a[i-1])};
-function best(w,d,ins){if(w.length<3||d.s.has(w)||USER.has(w))return;if(!ins&&MIS[w])return MIS[w];if(ins)return;const hits=[];for(const x of d.a){if(x===w||Math.abs(x.length-w.length)>1)continue;if(x.length===w.length?(fixc(w,x)||del(w,x)||adjacentSwap(w,x)):w.length>=4&&(del(w,x)||del(x,w)))hits.push(x);if(hits.length>1)return;}return hits.length===1?hits[0]:undefined;}
+function editScore(a,b){
+ if(Math.abs(a.length-b.length)>2)return 99;
+ const n=a.length,m=b.length,dp=Array.from({length:n+1},()=>Array(m+1).fill(99));
+ for(let i=0;i<=n;i++)dp[i][0]=i;
+ for(let j=0;j<=m;j++)dp[0][j]=j;
+ for(let i=1;i<=n;i++)for(let j=Math.max(1,i-2);j<=Math.min(m,i+2);j++){
+  const same=a[i-1]===b[j-1],near=!same&&adj(a[i-1],b[j-1]);
+  dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(same?0:near?.45:1));
+  if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])dp[i][j]=Math.min(dp[i][j],dp[i-2][j-2]+.45);
+ }
+ return dp[n][m];
+}
+function candidates(w,d,limit=3){
+ if(!w||w.length<2)return [];
+ const out=[];
+ for(let i=0;i<d.a.length;i++){
+  const x=d.a[i];if(x===w||Math.abs(x.length-w.length)>2)continue;
+  const score=editScore(w,x);
+  if(score<= (w.length>6?1.65:1.05))out.push({word:x,score,rank:i});
+ }
+ out.sort((a,b)=>(a.score+(a.rank/Math.max(1,d.a.length))*.12)-(b.score+(b.rank/Math.max(1,d.a.length))*.12));
+ return out.slice(0,limit);
+}
+function best(w,d,ins){
+ if(w.length<3||d.s.has(w)||USER.has(w)||ins)return;
+ if(MIS[w])return MIS[w];
+ const hits=candidates(w,d,2);
+ if(!hits.length)return;
+ const first=hits[0],second=hits[1];
+ // Never silently replace a word when two dictionary matches are similarly plausible.
+ return first.score<=.65&&(!second||second.score-first.score>=.4)?first.word:undefined;
+}
 function adjacentSwap(a,b){if(a.length!==b.length)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;return i<a.length&&a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2)}
 const R1=/(\p{L}+) +(но|зато|однако|хотя|чтобы|котор(?:ый|ая|ое|ые|ого|ой|ому|ым|ых|ую|ыми)|потому что|так как|but|although|whereas)$/iu,R2=/(^|[.!?] +|\n)(привет|здравствуйте|здравствуй|ну|конечно|кстати|например|итак|hello|hi|hey) +\p{L}+$/iu,QW=/^(как|что|где|когда|почему|зачем|кто|куда|откуда|сколько|какой|какая|какие|чей|how|what|where|when|why|who|whose|which)$/i;
 const ins0=p=>{const c=out.selectionStart;out.setRangeText(',',p,p);out.setSelectionRange(c+1,c+1)};
@@ -187,7 +218,7 @@ function punct(t){const v=out.value.slice(0,out.selectionStart);let m;if(t==' ')
 function commit(t){if(S.pc&&!PLAIN&&(t==' '||t=='\n'))t=punct(t);const w=cw(),lw=w.toLowerCase(),d=D[S.lang];const before=out.value.slice(0,Math.max(0,out.selectionStart-w.length)).match(/(\p{L}+)\s*$/u);if(w&&before&&(t==' '||t=='\n'))rememberPair(before[1],lw);let a=null;if(S.ac&&!PLAIN&&w.length>2&&!d.s.has(lw)&&!USER.has(lw)){const c=best(lw,d,0);if(c){const st=out.selectionStart-w.length;out.setRangeText(caseLike(w,c),st,out.selectionStart,'end');a={st,orig:w}}else rememberWord(lw)}ins(t);if(a){a.pos=out.selectionStart;AC=a}}
 function instant(){const w=cw(),lw=w.toLowerCase(),c=MIS[lw];if(!c||!S.sp)return;const st=out.selectionStart-w.length;out.setRangeText(caseLike(w,c),st,out.selectionStart,'end');AC={st,orig:w,pos:out.selectionStart};sug()}
 function bs(){out.focus({preventScroll:true});if(AC&&out.selectionStart===AC.pos){out.setRangeText(AC.orig,AC.st,AC.pos,'end');rememberWord(AC.orig.toLowerCase());AC=null;return after()}AC=null;let s=out.selectionStart,e=out.selectionEnd;if(s===e&&s>0)s-=/[\udc00-\udfff]/.test(out.value[s-1])?2:1;out.setRangeText('',s,e,'end');after()}
-function sug(){const w=cw().toLowerCase(),d=D[S.lang];let r;if(w){r=d.a.filter(x=>x.startsWith(w)&&x!==w).slice(0,3);for(const x of d.a){if(r.length>2)break;if(!r.includes(x)&&x!==w&&within1(w,x))r.push(x)}if(!r.length)r=[cw()]}else{const m=out.value.slice(0,out.selectionStart).match(/(\p{L}+)\s+$/u);const learned=m&&BIGRAM[m[1].toLowerCase()];const personal=learned?Object.entries(learned).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,3):[];r=personal.length?personal:(m&&NX[m[1].toLowerCase()])||NXD[S.lang]}
+function sug(){const w=cw().toLowerCase(),d=D[S.lang];let r;if(w){const prefix=d.a.filter(x=>x.startsWith(w)&&x!==w).slice(0,3);const ranked=candidates(w,d,3).map(x=>x.word);r=[...new Set([...prefix,...ranked])].slice(0,3);if(!r.length)r=[cw()]}else{const m=out.value.slice(0,out.selectionStart).match(/(\p{L}+)\s+$/u);const learned=m&&BIGRAM[m[1].toLowerCase()];const personal=learned?Object.entries(learned).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,3):[];r=personal.length?personal:(m&&NX[m[1].toLowerCase()])||NXD[S.lang]}
 SG.style.display=S.sg&&S.sp&&!PLAIN?'flex':'none';SG.innerHTML='';r.slice(0,3).forEach(x=>{const b=document.createElement('button');b.textContent=x;SG.appendChild(b)})}
 SG.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();au();const x=b.textContent,w=cw();snd('k');if(w)out.setRangeText(caseLike(w,x),out.selectionStart-w.length,out.selectionStart,'end');ins((w?'':S.shift?x[0].toUpperCase()+x.slice(1):x)+' ')});
 /* ---------- раскладка ---------- */
