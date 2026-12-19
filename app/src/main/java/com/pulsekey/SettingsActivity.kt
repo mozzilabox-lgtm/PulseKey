@@ -84,7 +84,7 @@ class SettingsActivity : Activity() {
             0->overview()
             1->typing()
             2->tools()
-            3->plugins()
+            3->modulesPage()
             4->system()
         }
         page.animate().alpha(1f).translationY(0f).setDuration(240).setInterpolator(DecelerateInterpolator()).start()
@@ -223,7 +223,7 @@ class SettingsActivity : Activity() {
         box.addView(label(description,12f))
         parent.addView(box,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(9) })
     }
-    private fun plugins() {
+    private fun modulesPage() {
         val intro=card(page,"Плагины и режимы","Встроенные модули PulseKey — включай только то, чем пользуешься")
         intro.addView(label("Модули уже входят в приложение. Переключатели управляют доступными функциями клавиатуры, а не загружают сторонние APK."))
         caption(page,"ВВОД И ПЕРСОНАЛИЗАЦИЯ")
