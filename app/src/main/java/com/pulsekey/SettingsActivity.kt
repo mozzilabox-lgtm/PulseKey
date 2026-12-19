@@ -187,7 +187,6 @@ class SettingsActivity : Activity() {
         toggle(p,"Орфографические подсказки","spellcheck")
         toggle(p,"Подсказки слов","suggestions")
         toggle(p,"Мгновенное исправление опечаток","instantCorrection")
-        toggle(p,"Автоматическая коррекция по словарю","autocorrect")
         p.addView(label("Словарь будет расширяться загружаемыми языковыми пакетами. Неизвестные слова можно сохранить как пользовательские."))
         toggle(p,"Автоматическая пунктуация","punctuation")
         toggle(p,"Заглавная буква в начале предложения","autoCapitalization")
@@ -215,8 +214,8 @@ class SettingsActivity : Activity() {
     override fun onCreate(savedInstanceState:Bundle?){
         super.onCreate(savedInstanceState)
         accentHue=prefs.getInt("accentHue",175).coerceIn(0,360)
-        window.statusBarColor=Color.rgb(5,24,27);window.navigationBarColor=Color.rgb(20,20,27)
-        window.decorView.setBackgroundColor(Color.rgb(20,20,27))
+        window.statusBarColor=Color.rgb(5,24,27);window.navigationBarColor=Color.rgb(5,24,27)
+        window.decorView.setBackgroundColor(Color.rgb(5,24,27))
         val shell=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(10),dp(16),dp(10))}
         val top=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(4),dp(8),dp(4),dp(16))}
         top.background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(10,83,78),Color.rgb(7,35,40))).apply{cornerRadius=dp(26).toFloat();setStroke(dp(1),Color.rgb(32,135,125))};top.setPadding(dp(17),dp(14),dp(17),dp(15))
