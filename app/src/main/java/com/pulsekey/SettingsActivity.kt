@@ -84,7 +84,8 @@ class SettingsActivity : Activity() {
             0->overview()
             1->typing()
             2->tools()
-            3->plugins()\n            else->system()
+            3->plugins()
+            4->system()
         }
         page.animate().alpha(1f).translationY(0f).setDuration(240).setInterpolator(DecelerateInterpolator()).start()
         val nav=findViewById<LinearLayout>(9001)
@@ -265,7 +266,7 @@ class SettingsActivity : Activity() {
         scroll.addView(page)
         shell.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         val nav=LinearLayout(this).apply{id=9001;orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER;setPadding(dp(4),dp(8),dp(4),dp(4))}
-        listOf("⌂\nОбзор","✎\nВвод","⇄\nИнструменты","⚙\nСистема").forEachIndexed{i,n->
+        listOf("⌂\nОбзор","✎\nВвод","⇄\nИнструменты","✧\nМоды","⚙\nСистема").forEachIndexed{i,n->
             val b=TextView(this).apply{text=n;textSize=12f;gravity=Gravity.CENTER;setPadding(dp(4),dp(8),dp(4),dp(8));layoutParams=LinearLayout.LayoutParams(0,-2,1f);setOnClickListener{showTab(i)}}
             nav.addView(b)
         }
