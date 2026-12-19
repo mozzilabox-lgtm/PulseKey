@@ -198,7 +198,10 @@ class PulseKeyService : InputMethodService() {
                 .put("punctuation", p.getBoolean("punctuation", true))
                 .put("autoCapitalization", p.getBoolean("autoCapitalization", true))
                 .put("translatorTarget", p.getString("translatorTarget", "Английский"))
-                .put("accentHue", p.getInt("accentHue", 265)).toString()
+                .put("accentHue", p.getInt("accentHue", 265))
+                .put("soundVolume", p.getInt("soundVolume", 80))
+                .put("vibrationStrength", p.getInt("vibrationStrength", 140))
+                .put("vibrationDuration", p.getInt("vibrationDuration", 18)).toString()
         }
         @JavascriptInterface
         fun saveSettings(json: String) {
@@ -220,7 +223,10 @@ class PulseKeyService : InputMethodService() {
                     .putBoolean("punctuation", o.optBoolean("punctuation", true))
                     .putBoolean("autoCapitalization", o.optBoolean("autoCapitalization", true))
                     .putString("translatorTarget", o.optString("translatorTarget", "Английский"))
-                    .putInt("accentHue", o.optInt("accentHue", 265).coerceIn(0, 360)).apply()
+                    .putInt("accentHue", o.optInt("accentHue", 265).coerceIn(0, 360))
+                    .putInt("soundVolume", o.optInt("soundVolume", 80).coerceIn(0, 100))
+                    .putInt("vibrationStrength", o.optInt("vibrationStrength", 140).coerceIn(1, 255))
+                    .putInt("vibrationDuration", o.optInt("vibrationDuration", 18).coerceIn(5, 80)).apply()
             } catch (_: Exception) { }
         }
         @JavascriptInterface
@@ -268,20 +274,21 @@ class PulseKeyService : InputMethodService() {
         fun vibrate(csv: String) {
             try {
                 val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
-                val parts = csv.split(',').mapNotNull { it.trim().toLongOrNull() }.filter { it >= 0 }
-                if (parts.isEmpty()) return
-                if (parts.size == 1) {
-                    vibrator.vibrate(
-                        VibrationEffect.createOneShot(maxOf(parts[0], 10L), VibrationEffect.DEFAULT_AMPLITUDE)
-                    )
+                val raw = csv.split(',').mapNotNull { it.trim().toLongOrNull() }.filter { it >= 0L }
+                if (raw.isEmpty()) return
+                val strength = prefs().getInt("vibrationStrength", 140).coerceIn(1, 255)
+                val scale = prefs().getInt("vibrationDuration", 18).coerceIn(5, 80) / 18f
+                val timings = raw.map { if (it == 0L) 0L else (it * scale).toLong().coerceAtLeast(1L) }.toLongArray()
+                if (timings.size == 1) {
+                    vibrator.vibrate(VibrationEffect.createOneShot(timings[0].coerceAtLeast(5L), strength))
                 } else {
-                    vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0) + parts.toLongArray(), -1))
+                    val amplitudes = IntArray(timings.size) { i -> if (timings[i] == 0L) 0 else strength }
+                    vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
                 }
-            } catch (e: Exception) {
-                // Vibration is optional.
+            } catch (_: Exception) {
+                // Haptics are optional and may be disabled by the system.
             }
         }
-
         @JavascriptInterface
         fun setHeight(dp: Int) {
             main.post { applyHeight(dp.coerceIn(120, 700)) }
