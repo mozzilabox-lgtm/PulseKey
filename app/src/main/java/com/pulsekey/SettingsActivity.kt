@@ -75,8 +75,28 @@ class SettingsActivity:Activity(){
   card("☁","Резервная копия","Экспорт и импорт настроек, выученные слова"){backupPage()}
   card("ⓘ","О приложении","Версия, возможности и лицензии"){page.removeAllViews();top("О приложении",true);page.addView(t("PulseKey · Expressive Keyboard\nНастройки клавиатуры и локальные функции.",15f,muted))}
  }
+ private fun themePreview(){
+  val hue=prefs.getInt("accentHue",265).coerceIn(0,360)
+  val accent=Color.HSVToColor(floatArrayOf(hue.toFloat(),0.48f,1f))
+  val surface=Color.HSVToColor(floatArrayOf(hue.toFloat(),0.30f,0.20f))
+  val shell=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(d(12),d(14),d(12),d(12));background=shape(surface,26)}
+  shell.addView(t("ПРЕДПРОСМОТР · PULSEKEY",11f,muted,true))
+  shell.addView(t("Привет! Как дела?  ✦",17f,pale,true).apply{setPadding(d(4),d(10),0,d(12))})
+  listOf("й ц у к е н г ш щ з х","ф ы в а п р о л д ж э","⇧ я ч с м и т ь б ю ⌫").forEach{row->
+   val line=LinearLayout(this).apply{gravity=Gravity.CENTER;orientation=LinearLayout.HORIZONTAL}
+   row.split(" ").forEach{key->
+    val keyView=TextView(this).apply{text=key;textSize=if(key.length>1)11f else 15f;gravity=Gravity.CENTER;setTextColor(pale);background=shape(if(key=="⇧"||key=="⌫")accent else Color.HSVToColor(floatArrayOf(hue.toFloat(),0.22f,0.34f)),12);elevation=d(2).toFloat()}
+    line.addView(keyView,LinearLayout.LayoutParams(0,d(38),1f).apply{marginStart=d(2);marginEnd=d(2)})
+   }
+   shell.addView(line,LinearLayout.LayoutParams(-1,-2).apply{topMargin=d(5)})
+  }
+  val space=TextView(this).apply{text="☺        ,        Русский        ↵";gravity=Gravity.CENTER;textSize=12f;setTextColor(pale);background=shape(accent,14);setPadding(0,d(10),0,d(10))}
+  shell.addView(space,LinearLayout.LayoutParams(-1,-2).apply{topMargin=d(7)})
+  page.addView(shell,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=d(12);topMargin=d(6)})
+ }
  private fun themePage(){page.removeAllViews();top("Тема и оформление",true)
   choices("Цветовая тема","theme",listOf("Material" to "material","Iron-Tech" to "iron","Thunder" to "thunder","Mecha" to "trans","Hellfire" to "doom","Obsidian" to "obsidian","Midnight" to "midnight","Graphite" to "graphite","Abyss" to "abyss"),"material")
+  themePreview()
   slider("Оттенок акцента","accentHue",0,360,265,"°")
   slider("Высота клавиш","height",40,64,58," px")
   switchRow("Анимация клавиш","Включить анимацию нажатия","keyAnimation",true)
@@ -106,10 +126,8 @@ class SettingsActivity:Activity(){
   card("‹ ›","Сохранить пример мода (.js)","Шаблон пользовательского скрипта"){saveExample(false)}
   card("▤","Импорт из буфера обмена","Сохранить скопированный скрипт"){val cm=getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager;val v=cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString();if(v.isNullOrBlank())Toast.makeText(this,"Буфер обмена пуст",0).show() else try{val dir=File(filesDir,"plugins");dir.mkdirs();File(dir,"clipboard-${System.currentTimeMillis()}.js").writeText(v);Toast.makeText(this,"Скрипт сохранён в хранилище приложения. Исполнитель модов пока не подключён.",Toast.LENGTH_LONG).show()}catch(e:Exception){Toast.makeText(this,"Не удалось сохранить скрипт",0).show()}}
   card("⬇","Сохранить пример плагина","Шаблон JSON-плагина"){saveExample(true)}
-  heading("Мои плагины")
-  switchRow("ai","Мод (скрипт) · v2.0.2","mod_ai",false)
-  switchRow("Питомец (Белый свет)","@fredgg · мод (скрипт)","mod_pet",false)
-  switchRow("Оформление: Снег","fredgg · мод (скрипт)","mod_snow",false)
+  heading("Состояние расширений")
+  page.addView(t("Импортированные JS-файлы сохраняются локально. Без безопасного исполнителя они не запускаются и не влияют на клавиатуру. Переключатели отключённых модов убраны, чтобы не создавать видимость работающих функций.",13f,muted))
  }
  private fun backupPage(){page.removeAllViews();top("Резервная копия",true)
   card("⬆","Экспорт настроек","Сохранить настройки в JSON"){exportBackup()}
