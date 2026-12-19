@@ -37,6 +37,7 @@ class PulseKeyService : InputMethodService() {
     private var web: WebView? = null
     private var box: FrameLayout? = null
     private var heightDp = 350
+    @Volatile private var pageLoaded = false
 
     // Time of the last edit made by the keyboard itself; the field's own reports are ignored right after it.
     @Volatile private var lastOwnEdit = 0L
@@ -381,7 +382,13 @@ class PulseKeyService : InputMethodService() {
         s.builtInZoomControls = false
         wv.addJavascriptInterface(Bridge(), "Android")
         wv.webChromeClient = WebChromeClient()
-        wv.webViewClient = WebViewClient()
+        wv.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                pageLoaded = true
+                js("window.PK&&PK.refreshSettings();window.PK&&PK.ready&&PK.ready()")
+            }
+        }
         wv.loadUrl("file:///android_asset/index.html")
 
         val b = FrameLayout(this)
@@ -408,7 +415,7 @@ class PulseKeyService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         imeOptions = info?.imeOptions ?: 0
-        js("window.PK&&PK.refreshSettings()")
+        if (pageLoaded) js("window.PK&&PK.refreshSettings()")
         pushState()
     }
 
