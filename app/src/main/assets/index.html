@@ -174,7 +174,7 @@ const emj=r=>{const o=new Set;for(const[a,b]of r)for(let c=a;c<=b;c++){const s=S
 function emoUI(){EM=EM||EG.map(([i,r])=>[i,r=='f'?FL:emj(r)]);const bar=mk('div','eb'),g=mk('div','eg');EM.forEach(([i],j)=>{const b=mk('button',j==EI?'on':'',i);b.dataset.j=j;bar.append(b)});EM[EI][1].forEach(t=>{const e=mk('div','key em',t);e.dataset.k='em';g.append(e)});bar.onclick=e=>{const b=e.target.closest('button');if(b){EI=+b.dataset.j;build()}};RW.append(bar,g)}
 function build(){RW.innerHTML='';let i=0;
 const row=(ks,pad)=>{const d=document.createElement('div');d.className='row'+(pad?' pad':'');ks.forEach(k=>{const e=document.createElement('div');e.className='key '+(k.c||'');e.dataset.k=k.k;if(k.l)e.dataset.l=k.l;if(k.a)e.dataset.a=k.a;if(k.t!=null)e.textContent=k.t;e.style.flex=k.w||1;e.style.setProperty('--i',i++);d.appendChild(e)});RW.appendChild(d)};
-const ch=(s,top)=>[...s].map((l,j)=>({k:'ch',l,a:top&&j<10&&!(S.lang=='ru'&&l=='\u0435')?String((j+1)%10):ALT[l]}));
+const ch=(s,top)=>[...s].map(l=>({k:'ch',l,a:ALT[l]}));
 const fn=(k,t,w)=>({k,t,w,c:'fn'});
 if(S.mode=='abc'){const r=L[S.lang];if(S.num)row(ch('1234567890'));row(ch(r[0],1));row(ch(r[1]),1);row([fn('shift','⇧',1.5),...ch(r[2]),fn('bs','⌫',1.5)])}
 else if(S.mode=='emo'){emoUI()}else if(S.mode=='sym'){row(ch('1234567890'));row(ch('@#₽_&-+()/'),1);row([...ch('%*"\':;!?…'),fn('bs','⌫',1.4)])}
