@@ -81,6 +81,7 @@ class SettingsActivity:Activity(){
   choices("Эффект нажатия","effects",listOf("Авто" to "auto","Без эффекта" to "none","Случайный" to "rnd","Рябь" to "ripple","Свечение" to "glow","Пружина" to "jelly"),"auto")
   switchRow("Звук клавиш","Звуковой отклик при печати","sound",true)
   switchRow("Вибрация клавиш","Тактильный отклик при печати","vibration",true)
+  choices("Стиль анимации клавиш","keyAnimationStyle",listOf("Авто" to "auto","Сжатие" to "press","Пружина" to "jelly","Всплытие" to "pop","Свечение" to "glow","Наклон" to "tilt","Вращение" to "spin","Встряска" to "shake","Без анимации" to "none"),"auto")
  }
  private fun soundPage(){page.removeAllViews();top("Вибрация и звук",true)
   switchRow("Звук клавиш","Звуковой отклик при печати","sound",true)
