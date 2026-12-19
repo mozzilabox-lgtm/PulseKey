@@ -152,7 +152,7 @@ class PulseKeyService : InputMethodService() {
                     val translator = Translation.getClient(
                         TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(target).build()
                     )
-                    translator.downloadModelIfNeeded(DownloadConditions.Builder().build())
+                    translator.downloadModelIfNeeded(DownloadConditions.Builder().requireWifi().build())
                         .addOnSuccessListener {
                             main.post { js("window.PK&&PK.translationStatus('Перевожу на устройстве…')") }
                             translator.translate(value)
@@ -168,7 +168,7 @@ class PulseKeyService : InputMethodService() {
                                 }
                         }
                         .addOnFailureListener {
-                            main.post { js("window.PK&&PK.translationStatus('Для первого перевода подключись к интернету и загрузи языковую модель. После загрузки перевод будет работать офлайн.')") }
+                            main.post { js("window.PK&&PK.translationStatus('Для первого перевода подключись к Wi-Fi: языковая модель скачивается один раз. После загрузки перевод работает офлайн.')") }
                             translator.close()
                             identifier.close()
                         }
