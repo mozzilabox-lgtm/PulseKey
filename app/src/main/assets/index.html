@@ -253,7 +253,7 @@ const AIA=[['Исправить ошибки','Исправь орфографи
 let PO='',RS='';
 const sel=()=>{if(IME){try{return Android.getText()||out.value}catch(_){}}return out.selectionStart!=out.selectionEnd?out.value.slice(out.selectionStart,out.selectionEnd):out.value};
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-let CPIN=[];try{if(S.cb){CB=JSON.parse(localStorage.getItem('pkcb'))||[];CPIN=JSON.parse(localStorage.getItem('pkcbpin'))||[]}}catch(e){}
+let CPIN=[];try{if(S.cb){CB=JSON.parse(localStorage.getItem('pkcb'))||[];CPIN=JSON.parse(localStorage.getItem('pkcbpin'))||[]}else{localStorage.removeItem('pkcb');localStorage.removeItem('pkcbpin')}}catch(e){}
 const saveCb=()=>{try{if(!S.cb){localStorage.removeItem('pkcb');localStorage.removeItem('pkcbpin');return}localStorage.setItem('pkcb',JSON.stringify(CB.slice(0,40)));localStorage.setItem('pkcbpin',JSON.stringify(CPIN.slice(0,20)))}catch(e){}};
 const addCb=t=>{if(!S.cb)return;t=t.trim();if(!t)return;const i=CB.indexOf(t);if(i>=0)CB.splice(i,1);CB.unshift(t);CB.length=Math.min(CB.length,40);saveCb()};
 const res=(t,ok)=>{RS=ok?t:'';const r=$('#rs');if(r)r.textContent=t};
