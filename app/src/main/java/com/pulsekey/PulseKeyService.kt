@@ -1,62 +1,301 @@
 package com.pulsekey
 
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
-import android.widget.FrameLayout
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import org.json.JSONObject
+import java.util.concurrent.Callable
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 
 class PulseKeyService : InputMethodService() {
 
     private val main = Handler(Looper.getMainLooper())
+    private var web: WebView? = null
+    private var box: FrameLayout? = null
+    private var heightDp = 350
 
-    // Methods called from JavaScript (the page) on a background thread.
+    // Time of the last edit made by the keyboard itself; the field's own reports are ignored right after it.
+    @Volatile private var lastOwnEdit = 0L
+    @Volatile private var imeOptions = 0
+
+    private val push = Runnable { pushState() }
+
+    private fun prefs() = getSharedPreferences("pulsekey", Context.MODE_PRIVATE)
+
+    private fun px(dp: Int) = (dp * resources.displayMetrics.density).toInt()
+
+    // Bridge calls arrive on a WebView thread; field access must happen on the main thread.
+    private fun <T> onMain(default: T, block: () -> T): T {
+        if (Looper.myLooper() == Looper.getMainLooper()) return block()
+        val task = FutureTask<T>(Callable<T> { block() })
+        main.post(task)
+        return try {
+            task.get(500, TimeUnit.MILLISECONDS)
+        } catch (e: Exception) {
+            default
+        }
+    }
+
+    private fun schedulePush(delayMs: Long) {
+        main.removeCallbacks(push)
+        main.postDelayed(push, delayMs)
+    }
+
+    private fun ownEdit() {
+        lastOwnEdit = SystemClock.uptimeMillis()
+    }
+
+    private fun js(code: String) {
+        web?.evaluateJavascript(code, null)
+    }
+
+    // Tells the page what the current field looks like so it can mirror the text before the cursor.
+    private fun pushState() {
+        val ic = currentInputConnection
+        val before = ic?.getTextBeforeCursor(120, 0)?.toString() ?: ""
+        val type = currentInputEditorInfo?.inputType ?: 0
+        val cls = type and InputType.TYPE_MASK_CLASS
+        val variation = type and InputType.TYPE_MASK_VARIATION
+        val isText = cls == InputType.TYPE_CLASS_TEXT
+        val secret = isText && (
+            variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS ||
+                variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS ||
+                variation == InputType.TYPE_TEXT_VARIATION_URI
+            )
+        val noSuggestions = isText && (type and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
+        val numeric = cls == InputType.TYPE_CLASS_NUMBER ||
+            cls == InputType.TYPE_CLASS_PHONE ||
+            cls == InputType.TYPE_CLASS_DATETIME
+        val state = JSONObject()
+            .put("plain", !isText || secret || noSuggestions)
+            .put("num", numeric)
+            .put("text", before)
+        js("window.PK&&PK.start($state)")
+    }
+
     inner class Bridge {
+        @JavascriptInterface
+        fun ready() {
+            main.post { pushState() }
+        }
+
         @JavascriptInterface
         fun commit(text: String) {
             main.post {
+                ownEdit()
                 val ic = currentInputConnection ?: return@post
-                if (text == "\n") {
-                    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
-                    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
-                } else {
-                    ic.commitText(text, 1)
-                }
+                if (text == "\n") sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER) else ic.commitText(text, 1)
             }
         }
 
         @JavascriptInterface
         fun deleteBefore(count: Int) {
-            main.post { currentInputConnection?.deleteSurroundingText(count, 0) }
+            main.post {
+                ownEdit()
+                currentInputConnection?.deleteSurroundingText(count, 0)
+            }
+        }
+
+        // True when Enter should run the field's action (search, send, go...) instead of adding a new line.
+        @JavascriptInterface
+        fun enterAction(): Boolean {
+            val opts = imeOptions
+            val action = opts and EditorInfo.IME_MASK_ACTION
+            val perform = (opts and EditorInfo.IME_FLAG_NO_ENTER_ACTION) == 0 &&
+                action != EditorInfo.IME_ACTION_NONE &&
+                action != EditorInfo.IME_ACTION_UNSPECIFIED
+            if (perform) main.post { currentInputConnection?.performEditorAction(action) }
+            return perform
+        }
+
+        @JavascriptInterface
+        fun moveCursor(direction: Int) {
+            main.post {
+                sendDownUpKeyEvents(if (direction < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT)
+            }
+        }
+
+        @JavascriptInterface
+        fun vibrate(csv: String) {
+            try {
+                val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
+                val parts = csv.split(',').mapNotNull { it.trim().toLongOrNull() }.filter { it >= 0 }
+                if (parts.isEmpty()) return
+                if (parts.size == 1) {
+                    vibrator.vibrate(
+                        VibrationEffect.createOneShot(maxOf(parts[0], 10L), VibrationEffect.DEFAULT_AMPLITUDE)
+                    )
+                } else {
+                    vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0) + parts.toLongArray(), -1))
+                }
+            } catch (e: Exception) {
+                // Vibration is optional.
+            }
+        }
+
+        @JavascriptInterface
+        fun setHeight(dp: Int) {
+            main.post { applyHeight(dp.coerceIn(120, 700)) }
+        }
+
+        // Selected text of the field, or all of its text when nothing is selected.
+        @JavascriptInterface
+        fun getText(): String = onMain("") {
+            val ic = currentInputConnection ?: return@onMain ""
+            val selected = ic.getSelectedText(0)
+            if (!selected.isNullOrEmpty()) {
+                selected.toString()
+            } else {
+                val before = ic.getTextBeforeCursor(5000, 0) ?: ""
+                val after = ic.getTextAfterCursor(5000, 0) ?: ""
+                before.toString() + after.toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun copy(text: String) {
+            main.post {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("PulseKey", text))
+            }
+        }
+
+        @JavascriptInterface
+        fun clipText(): String = onMain("") {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            val clip = cm.primaryClip
+            if (clip != null && clip.itemCount > 0) {
+                clip.getItemAt(0).coerceToText(this@PulseKeyService)?.toString() ?: ""
+            } else {
+                ""
+            }
+        }
+
+        @JavascriptInterface
+        fun selectAll() {
+            main.post {
+                currentInputConnection?.performContextMenuAction(android.R.id.selectAll)
+                schedulePush(150)
+            }
+        }
+
+        @JavascriptInterface
+        fun cut() {
+            main.post {
+                val ic = currentInputConnection ?: return@post
+                if (ic.getSelectedText(0).isNullOrEmpty()) ic.performContextMenuAction(android.R.id.selectAll)
+                ic.commitText("", 1)
+                schedulePush(150)
+            }
         }
     }
 
+    private fun applyHeight(dp: Int) {
+        if (dp == heightDp) return
+        heightDp = dp
+        prefs().edit().putInt("h", dp).apply()
+        val wv = web ?: return
+        val lp = wv.layoutParams
+        lp.height = px(dp)
+        wv.layoutParams = lp
+    }
+
+    // The page is created as soon as the keyboard service starts so it is ready when the keyboard opens.
     @SuppressLint("SetJavaScriptEnabled")
-    override fun onCreateInputView(): View {
+    private fun buildWeb() {
+        heightDp = prefs().getInt("h", 350)
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
         val wv = WebView(this)
-        wv.settings.javaScriptEnabled = true
-        wv.settings.domStorageEnabled = true
-        wv.settings.mediaPlaybackRequiresUserGesture = false
+        wv.setBackgroundColor(if (night) 0xFF17141C.toInt() else 0xFFF4F1FA.toInt())
+        wv.overScrollMode = View.OVER_SCROLL_NEVER
+        wv.isVerticalScrollBarEnabled = false
+        wv.isHorizontalScrollBarEnabled = false
+        wv.isLongClickable = false
+        wv.isHapticFeedbackEnabled = false
+        wv.setOnLongClickListener { true }
+        val s = wv.settings
+        s.javaScriptEnabled = true
+        s.domStorageEnabled = true
+        s.mediaPlaybackRequiresUserGesture = false
+        s.textZoom = 100
+        s.setSupportZoom(false)
+        s.builtInZoomControls = false
         wv.addJavascriptInterface(Bridge(), "Android")
         wv.webChromeClient = WebChromeClient()
-        wv.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(view: WebView?, url: String?) {
-                view?.evaluateJavascript(SHIM, null)
-            }
-        }
+        wv.webViewClient = WebViewClient()
         wv.loadUrl("file:///android_asset/index.html")
-        val h = (345 * resources.displayMetrics.density).toInt()
-        val box = FrameLayout(this)
-        box.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h)
-        box.addView(wv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, h))
-        return box
+
+        val b = FrameLayout(this)
+        b.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        b.addView(wv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, px(heightDp)))
+        web = wv
+        box = b
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        buildWeb()
+    }
+
+    override fun onCreateInputView(): View {
+        val b = box ?: run {
+            buildWeb()
+            box!!
+        }
+        (b.parent as? ViewGroup)?.removeView(b)
+        return b
+    }
+
+    override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
+        super.onStartInputView(info, restarting)
+        imeOptions = info?.imeOptions ?: 0
+        pushState()
+    }
+
+    override fun onUpdateSelection(
+        oldSelStart: Int,
+        oldSelEnd: Int,
+        newSelStart: Int,
+        newSelEnd: Int,
+        candidatesStart: Int,
+        candidatesEnd: Int
+    ) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        // The user moved the cursor or the app changed the text: read it again.
+        if (SystemClock.uptimeMillis() - lastOwnEdit > 350) schedulePush(60)
+    }
+
+    override fun onWindowShown() {
+        super.onWindowShown()
+        js("window.PK&&PK.vis(true)")
+    }
+
+    override fun onWindowHidden() {
+        super.onWindowHidden()
+        js("window.PK&&PK.vis(false)")
     }
 
     // Never take over the whole screen (no extracted full-screen text view in landscape or when the app asks).
@@ -69,26 +308,11 @@ class PulseKeyService : InputMethodService() {
         }
     }
 
-    companion object {
-        // Redirects every edit of the page's text buffer to the app the user is typing in.
-        private const val SHIM = """
-(function(){
-  var o=document.getElementById('out');
-  if(!o||!window.Android)return;
-  o.style.display='none';
-  var kb=document.getElementById('kb');if(kb)kb.classList.remove('hide');
-  var st=document.createElement('style');st.textContent='#kb{position:fixed!important;top:0;left:0;right:0;bottom:0;height:auto!important}';document.head.appendChild(st);
-  var f=document.getElementById('fab');if(f)f.style.display='none';
-  ['chips','at'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});
-  var h=document.querySelector('header');if(h)h.style.display='none';
-  var st=o.setRangeText.bind(o);
-  o.setRangeText=function(rep,s,e,mode){
-    var removed=o.value.slice(s,e);
-    st(rep,s,e,mode);
-    if(removed.length)Android.deleteBefore(removed.length);
-    if(rep)Android.commit(rep);
-  };
-})();
-"""
+    override fun onDestroy() {
+        main.removeCallbacksAndMessages(null)
+        web?.destroy()
+        web = null
+        box = null
+        super.onDestroy()
     }
 }
