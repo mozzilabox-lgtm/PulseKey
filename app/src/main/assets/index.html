@@ -185,7 +185,7 @@ function editScore(a,b){
  for(let j=0;j<=m;j++)dp[0][j]=j;
  for(let i=1;i<=n;i++)for(let j=Math.max(1,i-2);j<=Math.min(m,i+2);j++){
   const same=a[i-1]===b[j-1],near=!same&&adj(a[i-1],b[j-1]);
-  dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(same?0:near?.45:1));
+  dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(same ? 0 : (near ? .45 : 1)));
   if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])dp[i][j]=Math.min(dp[i][j],dp[i-2][j-2]+.45);
  }
  return dp[n][m];
