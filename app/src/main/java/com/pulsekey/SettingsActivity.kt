@@ -9,6 +9,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.*
+import org.json.JSONObject
+import java.io.File
 
 class SettingsActivity:Activity(){
  private val prefs by lazy{getSharedPreferences("pulsekey",Context.MODE_PRIVATE)}
@@ -102,7 +104,7 @@ class SettingsActivity:Activity(){
  private fun modules(){page.removeAllViews();top("Плагины и моды",true);test()
   card("▣","Импорт из файла",".js, .zip или .json"){val i=Intent(Intent.ACTION_OPEN_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="*/*"};startActivityForResult(i,41)}
   card("‹ ›","Сохранить пример мода (.js)","Шаблон пользовательского скрипта"){saveExample(false)}
-  card("▤","Импорт из буфера обмена","Скопированный код мода"){val cm=getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager;val v=cm.primaryClip?.getItemAt(0)?.coerceToText(this);Toast.makeText(this,if(v.isNullOrBlank())"Буфер обмена пуст" else "Код получен: ${v.length} символов. Исполнитель модов ещё не подключён.",Toast.LENGTH_LONG).show()}
+  card("▤","Импорт из буфера обмена","Сохранить скопированный скрипт"){val cm=getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager;val v=cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString();if(v.isNullOrBlank())Toast.makeText(this,"Буфер обмена пуст",0).show() else try{val dir=File(filesDir,"plugins");dir.mkdirs();File(dir,"clipboard-${System.currentTimeMillis()}.js").writeText(v);Toast.makeText(this,"Скрипт сохранён в хранилище приложения. Исполнитель модов пока не подключён.",Toast.LENGTH_LONG).show()}catch(e:Exception){Toast.makeText(this,"Не удалось сохранить скрипт",0).show()}}
   card("⬇","Сохранить пример плагина","Шаблон JSON-плагина"){saveExample(true)}
   heading("Мои плагины")
   switchRow("ai","Мод (скрипт) · v2.0.2","mod_ai",false)
@@ -122,8 +124,11 @@ export default { name:"Мой мод", version:"1.0.0" };
   val i=Intent(Intent.ACTION_CREATE_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type=if(plugin)"application/json" else "text/javascript";putExtra(Intent.EXTRA_TITLE,if(plugin)"pulsekey-plugin-example.json" else "pulsekey-mod-example.js")};startActivityForResult(i,42)
  }
  override fun onActivityResult(req:Int,res:Int,data:Intent?){super.onActivityResult(req,res,data);if(res!=RESULT_OK||data?.data==null)return
-  if(req==42)try{contentResolver.openOutputStream(data.data!!)?.bufferedWriter()?.use{it.write(exportText)};Toast.makeText(this,"Файл сохранён",0).show()}catch(e:Exception){Toast.makeText(this,"Ошибка сохранения",0).show()}
-  else if(req==41||req==43)Toast.makeText(this,"Файл выбран. Импорт содержимого ещё не реализован.",Toast.LENGTH_LONG).show()
+  try{
+   if(req==42){contentResolver.openOutputStream(data.data!!)?.bufferedWriter()?.use{it.write(exportText)};Toast.makeText(this,"Файл сохранён",0).show()}
+   else if(req==41){val name=File(data.data!!.lastPathSegment?: "import-${System.currentTimeMillis()}").name;val dir=File(filesDir,"plugins");dir.mkdirs();val target=File(dir,name);contentResolver.openInputStream(data.data!!)?.use{input->target.outputStream().use{input.copyTo(it)}};Toast.makeText(this,"Файл сохранён: ${target.name}. Автоматическое исполнение модов не включено.",Toast.LENGTH_LONG).show()}
+   else if(req==43){val raw=contentResolver.openInputStream(data.data!!)?.bufferedReader()?.use{it.readText()}?:throw IllegalStateException();val obj=JSONObject(raw);val edit=prefs.edit();val keys=obj.keys();while(keys.hasNext()){val k=keys.next();when(val v=obj.get(k)){is Boolean->edit.putBoolean(k,v);is Int->edit.putInt(k,v);is Long->edit.putLong(k,v);is Double->edit.putFloat(k,v.toFloat());is String->edit.putString(k,v)}};edit.apply();Toast.makeText(this,"Настройки импортированы. Перезапусти клавиатуру.",Toast.LENGTH_LONG).show()}
+  }catch(e:Exception){Toast.makeText(this,"Не удалось импортировать файл: ${e.message}",Toast.LENGTH_LONG).show()}
  }
  override fun onCreate(saved:Bundle?){super.onCreate(saved);window.statusBarColor=bg;window.navigationBarColor=bg;window.decorView.setBackgroundColor(bg)
   val scroll=ScrollView(this);page=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(d(16),0,d(16),d(12))}
