@@ -97,6 +97,24 @@ class PulseKeyService : InputMethodService() {
 
     inner class Bridge {
         @JavascriptInterface
+        fun getSettings(): String = onMain("{}") {
+            val p = prefs()
+            JSONObject().put("theme", p.getString("theme", "material"))
+                .put("height", p.getInt("height", 58))
+                .put("quality", p.getString("quality", "auto"))
+                .put("effects", p.getString("effects", "auto")).toString()
+        }
+        @JavascriptInterface
+        fun saveSettings(json: String) {
+            try {
+                val o = JSONObject(json)
+                prefs().edit().putString("theme", o.optString("theme", "material"))
+                    .putInt("height", o.optInt("height", 58).coerceIn(40, 64))
+                    .putString("quality", o.optString("quality", "auto"))
+                    .putString("effects", o.optString("effects", "auto")).apply()
+            } catch (_: Exception) { }
+        }
+        @JavascriptInterface
         fun ready() {
             main.post { pushState() }
         }
