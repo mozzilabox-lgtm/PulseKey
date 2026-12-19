@@ -406,6 +406,7 @@ class PulseKeyService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         imeOptions = info?.imeOptions ?: 0
+        js("window.PK&&PK.refreshSettings()")
         pushState()
     }
 
