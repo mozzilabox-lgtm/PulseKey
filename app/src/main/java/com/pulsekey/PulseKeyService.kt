@@ -102,7 +102,15 @@ class PulseKeyService : InputMethodService() {
             JSONObject().put("theme", p.getString("theme", "material"))
                 .put("height", p.getInt("height", 58))
                 .put("quality", p.getString("quality", "auto"))
-                .put("effects", p.getString("effects", "auto")).toString()
+                .put("effects", p.getString("effects", "auto"))
+                .put("spellcheck", p.getBoolean("spellcheck", true))
+                .put("autocorrect", p.getBoolean("autocorrect", true))
+                .put("suggestions", p.getBoolean("suggestions", true))
+                .put("instantCorrection", p.getBoolean("instantCorrection", true))
+                .put("punctuation", p.getBoolean("punctuation", true))
+                .put("autoCapitalization", p.getBoolean("autoCapitalization", true))
+                .put("translatorTarget", p.getString("translatorTarget", "Английский"))
+                .put("accentHue", p.getInt("accentHue", 265)).toString()
         }
         @JavascriptInterface
         fun saveSettings(json: String) {
@@ -111,7 +119,15 @@ class PulseKeyService : InputMethodService() {
                 prefs().edit().putString("theme", o.optString("theme", "material"))
                     .putInt("height", o.optInt("height", 58).coerceIn(40, 64))
                     .putString("quality", o.optString("quality", "auto"))
-                    .putString("effects", o.optString("effects", "auto")).apply()
+                    .putString("effects", o.optString("effects", "auto"))
+                    .putBoolean("spellcheck", o.optBoolean("spellcheck", true))
+                    .putBoolean("autocorrect", o.optBoolean("autocorrect", true))
+                    .putBoolean("suggestions", o.optBoolean("suggestions", true))
+                    .putBoolean("instantCorrection", o.optBoolean("instantCorrection", true))
+                    .putBoolean("punctuation", o.optBoolean("punctuation", true))
+                    .putBoolean("autoCapitalization", o.optBoolean("autoCapitalization", true))
+                    .putString("translatorTarget", o.optString("translatorTarget", "Английский"))
+                    .putInt("accentHue", o.optInt("accentHue", 265).coerceIn(0, 360)).apply()
             } catch (_: Exception) { }
         }
         @JavascriptInterface
