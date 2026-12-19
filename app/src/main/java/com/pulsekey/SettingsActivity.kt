@@ -54,7 +54,7 @@ class SettingsActivity:Activity(){
   val current=prefs.getString(key,fallback)
   values.chunked(2).forEach{pair->
    val line=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-   pair.forEach{(label,value)->val b=Button(this).apply{text=label;textSize=12f;isAllCaps=false;setTextColor(if(current==value)bg else pale);background=shape(if(current==value)accent else panel2,16);setOnClickListener{prefs.edit().putString(key,value).apply();when(key){"theme","effects"->themePage();"keyAnimationStyle"->buttonPage();else->soundPage()}}}
+   pair.forEach{(label,value)->val b=Button(this).apply{text=label;textSize=12f;isAllCaps=false;setTextColor(if(current==value)bg else pale);background=shape(if(current==value)accent else panel2,16);setOnClickListener{prefs.edit().putString(key,value).apply();when(key){"theme","effects"->themePage();"keyAnimationStyle"->themePage();else->soundPage()}}}
     line.addView(b,LinearLayout.LayoutParams(0,d(44),1f).apply{marginEnd=d(5);bottomMargin=d(5)})}
    if(pair.size==1)line.addView(Space(this),LinearLayout.LayoutParams(0,d(44),1f))
    wrap.addView(line)
