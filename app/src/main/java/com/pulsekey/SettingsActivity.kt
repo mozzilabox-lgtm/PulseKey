@@ -21,7 +21,7 @@ class SettingsActivity : Activity() {
     private var selectedTab = 0
     private val ink = Color.rgb(27, 28, 35)
     private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
-    private fun accent()=Color.HSVToColor(floatArrayOf(accentHue.toFloat(),.48f,.78f))
+    private fun accent()=Color.HSVToColor(floatArrayOf(accentHue.toFloat(),.55f,.82f))
     private fun surface()=Color.rgb(35,36,45)
     private fun muted()=Color.rgb(180,181,194)
     private fun label(value:String,size:Float=15f,bold:Boolean=false)=TextView(this).apply {
@@ -68,7 +68,7 @@ class SettingsActivity : Activity() {
             progressTintList=android.content.res.ColorStateList.valueOf(accent())
             thumbTintList=android.content.res.ColorStateList.valueOf(accent())
             setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
-                override fun onProgressChanged(b:SeekBar?,v:Int,user:Boolean){val n=v+min;t.text="$title: $n";if(user)prefs.edit().putInt(key,n).apply()}
+                override fun onProgressChanged(b:SeekBar?,v:Int,user:Boolean){val n=v+min;t.text="$title: $n";if(user){prefs.edit().putInt(key,n).apply();if(key=="accentHue"){accentHue=n; t.setTextColor(accent()); titleView.setTextColor(Color.WHITE)}}}
                 override fun onStartTrackingTouch(b:SeekBar?){}
                 override fun onStopTrackingTouch(b:SeekBar?){}
             })
@@ -141,11 +141,11 @@ class SettingsActivity : Activity() {
         accentHue=prefs.getInt("accentHue",265).coerceIn(0,360)
         window.statusBarColor=Color.rgb(20,20,27);window.navigationBarColor=Color.rgb(20,20,27)
         window.decorView.setBackgroundColor(Color.rgb(20,20,27))
-        val shell=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(18),dp(12),dp(18),dp(10))}
+        val shell=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(10),dp(16),dp(10))}
         val top=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(4),dp(8),dp(4),dp(16))}
-        top.addView(label("PULSEKEY  /  PERSONALIZE",11f,true).apply{setTextColor(accent())})
+        top.background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(43,35,62),Color.rgb(24,25,34))).apply{cornerRadius=dp(26).toFloat();setStroke(dp(1),Color.rgb(72,61,95))};top.setPadding(dp(17),dp(14),dp(17),dp(15))\n        top.addView(label("PULSEKEY  •  EXPRESSIVE",11f,true).apply{setTextColor(accent())})
         titleView=label("Обзор",30f,true).apply{setTextColor(Color.WHITE)}
-        top.addView(titleView);top.addView(label("Настройки клавиатуры",13f))
+        top.addView(titleView);top.addView(label("Настрой клавиатуру под себя",13f))
         shell.addView(top)
         val scroll=ScrollView(this).apply{clipToPadding=false;isFillViewport=false}
         page=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
