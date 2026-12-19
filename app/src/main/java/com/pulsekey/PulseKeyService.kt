@@ -26,6 +26,7 @@ import com.google.mlkit.nl.translate.DownloadConditions
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.TranslatorOptions
+import com.google.mlkit.nl.languageid.LanguageIdentification
 import java.util.concurrent.Callable
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
@@ -107,7 +108,6 @@ class PulseKeyService : InputMethodService() {
                 main.post { js("window.PK&&PK.translationStatus('Сначала введи текст')") }
                 return
             }
-            val sourceTag = if (Regex("[а-яё]", RegexOption.IGNORE_CASE).containsMatchIn(value)) "ru" else "en"
             val targetTag = when (targetName) {
                 "Русский" -> "ru"
                 "Английский" -> "en"
@@ -124,39 +124,58 @@ class PulseKeyService : InputMethodService() {
                 "Корейский" -> "ko"
                 "Арабский" -> "ar"
                 "Хинди" -> "hi"
-                "Авто" -> if (sourceTag == "ru") "en" else "ru"
-                else -> "en"
+                else -> "auto"
             }
-            if (sourceTag == targetTag) {
-                main.post { js("window.PK&&PK.translationResult(" + JSONObject.quote(value) + ")") }
-                return
-            }
-            val source = TranslateLanguage.fromLanguageTag(sourceTag)
-            val target = TranslateLanguage.fromLanguageTag(targetTag)
-            if (source == null || target == null) {
-                main.post { js("window.PK&&PK.translationStatus('Эта языковая пара не поддерживается')") }
-                return
-            }
-            main.post { js("window.PK&&PK.translationStatus('Подготовка языковой модели…')") }
-            val translator = Translation.getClient(
-                TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(target).build()
-            )
-            translator.downloadModelIfNeeded(DownloadConditions.Builder().build())
-                .addOnSuccessListener {
-                    main.post { js("window.PK&&PK.translationStatus('Перевожу на устройстве…')") }
-                    translator.translate(value)
-                        .addOnSuccessListener { result ->
-                            main.post { js("window.PK&&PK.translationResult(" + JSONObject.quote(result) + ")") }
-                            translator.close()
+            main.post { js("window.PK&&PK.translationStatus('Определяю язык…')") }
+            val identifier = LanguageIdentification.getClient()
+            identifier.identifyLanguage(value)
+                .addOnSuccessListener { detected ->
+                    val sourceTag = if (detected == "und") {
+                        if (Regex("[а-яё]", RegexOption.IGNORE_CASE).containsMatchIn(value)) "ru" else "en"
+                    } else detected
+                    val finalTargetTag = if (targetTag == "auto") {
+                        if (sourceTag == "ru") "en" else "ru"
+                    } else targetTag
+                    val source = TranslateLanguage.fromLanguageTag(sourceTag)
+                    val target = TranslateLanguage.fromLanguageTag(finalTargetTag)
+                    if (source == null || target == null) {
+                        main.post { js("window.PK&&PK.translationStatus('Язык не поддерживается')") }
+                        identifier.close()
+                        return@addOnSuccessListener
+                    }
+                    if (source == target) {
+                        main.post { js("window.PK&&PK.translationResult(" + JSONObject.quote(value) + ")") }
+                        identifier.close()
+                        return@addOnSuccessListener
+                    }
+                    main.post { js("window.PK&&PK.translationStatus('Подготавливаю языковую модель…')") }
+                    val translator = Translation.getClient(
+                        TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(target).build()
+                    )
+                    translator.downloadModelIfNeeded(DownloadConditions.Builder().build())
+                        .addOnSuccessListener {
+                            main.post { js("window.PK&&PK.translationStatus('Перевожу на устройстве…')") }
+                            translator.translate(value)
+                                .addOnSuccessListener { result ->
+                                    main.post { js("window.PK&&PK.translationResult(" + JSONObject.quote(result) + ")") }
+                                    translator.close()
+                                    identifier.close()
+                                }
+                                .addOnFailureListener {
+                                    main.post { js("window.PK&&PK.translationStatus('Не удалось перевести этот текст')") }
+                                    translator.close()
+                                    identifier.close()
+                                }
                         }
                         .addOnFailureListener {
-                            main.post { js("window.PK&&PK.translationStatus('Не удалось перевести этот текст')") }
+                            main.post { js("window.PK&&PK.translationStatus('Для первого перевода подключись к интернету и загрузи языковую модель. После загрузки перевод будет работать офлайн.')") }
                             translator.close()
+                            identifier.close()
                         }
                 }
                 .addOnFailureListener {
-                    main.post { js("window.PK&&PK.translationStatus('Для первого перевода скачай языковую модель при подключении к интернету. После загрузки перевод будет работать офлайн.')") }
-                    translator.close()
+                    main.post { js("window.PK&&PK.translationStatus('Не удалось определить язык текста')") }
+                    identifier.close()
                 }
         }
 
