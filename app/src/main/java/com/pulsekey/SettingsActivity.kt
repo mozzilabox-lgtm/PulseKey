@@ -17,8 +17,17 @@ class SettingsActivity:Activity(){
  private val bg=Color.rgb(13,9,25); private val panel=Color.rgb(31,22,52); private val panel2=Color.rgb(48,32,78)
  private val accent=Color.rgb(151,105,255); private val pale=Color.rgb(239,229,255); private val muted=Color.rgb(174,157,202)
  private lateinit var page:LinearLayout
+ private var previewShell:LinearLayout?=null
+ private var previewSpace:TextView?=null
+ private val previewKeys=mutableListOf<TextView>()
  private fun d(v:Int)=(v*resources.displayMetrics.density).toInt()
  private fun notifyKeyboard(){sendBroadcast(Intent("com.pulsekey.SETTINGS_CHANGED").setPackage(packageName))}
+ private fun refreshPreview(){
+  val hue=prefs.getInt("accentHue",265).coerceIn(0,360);val h=hue.toFloat()
+  val accentColor=Color.HSVToColor(floatArrayOf(h,0.48f,1f));val surface=Color.HSVToColor(floatArrayOf(h,0.30f,0.20f));val key=Color.HSVToColor(floatArrayOf(h,0.22f,0.34f))
+  previewShell?.background=shape(surface,26);previewKeys.forEach{v->v.background=shape(if(v.tag=="accent")accentColor else key,12);val lp=v.layoutParams;if(lp!=null){lp.height=d((prefs.getInt("height",58)-20).coerceAtLeast(30));v.layoutParams=lp}}
+  previewSpace?.background=shape(accentColor,14)
+ }
  private fun shape(c:Int,r:Int=22,stroke:Int=0)=GradientDrawable().apply{setColor(c);cornerRadius=d(r).toFloat();if(stroke!=0)setStroke(d(1),stroke)}
  private fun t(s:String,z:Float=15f,c:Int=pale,b:Boolean=false)=TextView(this).apply{text=s;textSize=z;setTextColor(c);if(b)setTypeface(typeface,Typeface.BOLD);setPadding(0,d(2),0,d(2))}
  private fun heading(s:String){page.addView(t(s,16f,pale,true).apply{setPadding(d(13),d(18),0,d(9))})}
@@ -46,7 +55,7 @@ class SettingsActivity:Activity(){
   page.addView(label)
   page.addView(SeekBar(this).apply{this.max=max-min;progress=(prefs.getInt(key,def)-min).coerceIn(0,max-min);progressTintList=android.content.res.ColorStateList.valueOf(accent);thumbTintList=android.content.res.ColorStateList.valueOf(pale)
    setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
-    override fun onProgressChanged(s:SeekBar?,v:Int,user:Boolean){label.text="$title: ${v+min}$suffix";if(user){prefs.edit().putInt(key,v+min).apply();notifyKeyboard()}}
+    override fun onProgressChanged(s:SeekBar?,v:Int,user:Boolean){label.text="$title: ${v+min}$suffix";if(user){prefs.edit().putInt(key,v+min).apply();notifyKeyboard();if(key=="accentHue"||key=="height")refreshPreview()}}
     override fun onStartTrackingTouch(s:SeekBar?){}
     override fun onStopTrackingTouch(s:SeekBar?){}
    })})
@@ -77,6 +86,7 @@ class SettingsActivity:Activity(){
   card("ⓘ","О приложении","Версия, возможности и лицензии"){page.removeAllViews();top("О приложении",true);page.addView(t("PulseKey · Expressive Keyboard\nНастройки клавиатуры и локальные функции.",15f,muted))}
  }
  private fun themePreview(){
+  previewKeys.clear()
   val hue=prefs.getInt("accentHue",265).coerceIn(0,360)
   val accent=Color.HSVToColor(floatArrayOf(hue.toFloat(),0.48f,1f))
   val surface=Color.HSVToColor(floatArrayOf(hue.toFloat(),0.30f,0.20f))
@@ -86,14 +96,14 @@ class SettingsActivity:Activity(){
   listOf("й ц у к е н г ш щ з х","ф ы в а п р о л д ж э","⇧ я ч с м и т ь б ю ⌫").forEach{row->
    val line=LinearLayout(this).apply{gravity=Gravity.CENTER;orientation=LinearLayout.HORIZONTAL}
    row.split(" ").forEach{key->
-    val keyView=TextView(this).apply{text=key;textSize=if(key.length>1)11f else 15f;gravity=Gravity.CENTER;setTextColor(pale);background=shape(if(key=="⇧"||key=="⌫")accent else Color.HSVToColor(floatArrayOf(hue.toFloat(),0.22f,0.34f)),12);elevation=d(2).toFloat()}
+    val keyView=TextView(this).apply{text=key;textSize=if(key.length>1)11f else 15f;gravity=Gravity.CENTER;setTextColor(pale);tag=if(key=="⇧"||key=="⌫")"accent" else "key";background=shape(if(tag=="accent")accent else Color.HSVToColor(floatArrayOf(hue.toFloat(),0.22f,0.34f)),12);elevation=d(2).toFloat()};previewKeys.add(keyView)
     line.addView(keyView,LinearLayout.LayoutParams(0,d(38),1f).apply{marginStart=d(2);marginEnd=d(2)})
    }
    shell.addView(line,LinearLayout.LayoutParams(-1,-2).apply{topMargin=d(5)})
   }
-  val space=TextView(this).apply{text="☺        ,        Русский        ↵";gravity=Gravity.CENTER;textSize=12f;setTextColor(pale);background=shape(accent,14);setPadding(0,d(10),0,d(10))}
+  val space=TextView(this).apply{text="☺        ,        Русский        ↵";gravity=Gravity.CENTER;textSize=12f;setTextColor(pale);background=shape(accent,14);setPadding(0,d(10),0,d(10))};previewShell=shell;previewSpace=space
   shell.addView(space,LinearLayout.LayoutParams(-1,-2).apply{topMargin=d(7)})
-  page.addView(shell,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=d(12);topMargin=d(6)})
+  page.addView(shell,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=d(12);topMargin=d(6)});refreshPreview()
  }
  private fun themePage(){page.removeAllViews();top("Тема и оформление",true)
   choices("Цветовая тема","theme",listOf("Material" to "material","Iron-Tech" to "iron","Thunder" to "thunder","Mecha" to "trans","Hellfire" to "doom","Obsidian" to "obsidian","Midnight" to "midnight","Graphite" to "graphite","Abyss" to "abyss"),"material")
