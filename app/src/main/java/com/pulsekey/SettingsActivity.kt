@@ -78,7 +78,7 @@ class SettingsActivity:Activity(){
   slider("Оттенок акцента","accentHue",0,360,265,"°")
   slider("Высота клавиш","height",40,64,58," px")
   switchRow("Анимация клавиш","Включить анимацию нажатия","keyAnimation",true)
-  choices("Эффект нажатия","effects",listOf("Авто" to "auto","Без эффекта" to "none","Случайный" to "rnd","Рябь" to "ripple","Свечение" to "glow","Пружина" to "jelly"),"auto")
+  choices("Эффект нажатия","effects",listOf("Авто" to "auto","Без эффекта" to "none","Случайный" to "rnd","Рябь" to "ripple","Неон" to "neon","Искры" to "spark","Звёзды" to "stars","Пузыри" to "bubble","Конфетти" to "confetti","Пиксели" to "pixel","Сердца" to "heart","Снег" to "snow","Сакура" to "sakura","Ноты" to "notes","Глитч" to "glitch"),"auto")
   switchRow("Звук клавиш","Звуковой отклик при печати","sound",true)
   switchRow("Вибрация клавиш","Тактильный отклик при печати","vibration",true)
   choices("Стиль анимации клавиш","keyAnimationStyle",listOf("Авто" to "auto","Сжатие" to "press","Пружина" to "jelly","Всплытие" to "pop","Свечение" to "glow","Наклон" to "tilt","Вращение" to "spin","Встряска" to "shake","Без анимации" to "none"),"auto")
