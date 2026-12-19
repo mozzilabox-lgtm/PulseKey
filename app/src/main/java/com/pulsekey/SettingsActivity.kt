@@ -42,11 +42,66 @@ class SettingsActivity:Activity(){
  private fun home(){page.removeAllViews();top("Expressive Keyboard",false);test()
   card("▣","Буфер обмена и GIF","История, сколько хранить,\nскриншоты в буфере, GIF"){Toast.makeText(this,"Буфер обмена",0).show()}
   heading("Отклик и расширения")
-  card("▥","Вибрация и звук","Сила, длительность и\nхарактер отклика"){Toast.makeText(this,"Вибрация и звук",0).show()}
+  card("▥","Вибрация и звук","Сила, длительность и\nхарактер отклика"){soundPage()}
   card("✿","Плагины и моды","Скрипты, свои панели и\nкнопки, рисование поверх клавиатуры"){modules()}
   heading("Прочее")
   card("☁","Резервная копия","Экспорт и импорт настроек,\nсброс, выученные слова"){Toast.makeText(this,"Резервная копия",0).show()}
-  card("ⓘ","О приложении","Версия, возможности и\nлицензии"){Toast.makeText(this,"PulseKey",0).show()}
+  card("🎨","Тема и оформление","Цвета, высота клавиш и анимация"){themePage()}\n  card("⌨","Функции кнопок","Подсказки, автозамена и действия клавиш"){buttonPage()}\n  card("ⓘ","О приложении","Версия, возможности и\nлицензии"){Toast.makeText(this,"PulseKey",0).show()}
+ }
+ private fun prefSwitch(title:String,desc:String,key:String,def:Boolean=true){
+  val r=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(d(14),d(12),d(14),d(12));background=shape(panel)}
+  val col=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;layoutParams=LinearLayout.LayoutParams(0,-2,1f)}
+  col.addView(t(title,16f,pale,true));col.addView(t(desc,12f,muted))
+  r.addView(col);r.addView(Switch(this).apply{isChecked=prefs.getBoolean(key,def);thumbTintList=android.content.res.ColorStateList.valueOf(pale);trackTintList=android.content.res.ColorStateList.valueOf(mint);setOnCheckedChangeListener{_,v->prefs.edit().putBoolean(key,v).apply()}})
+  page.addView(r,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=d(4)})
+ }
+ private fun slider(title:String,key:String,min:Int,max:Int,def:Int,suffix:String){
+  page.addView(t("$title: ${prefs.getInt(key,def)}$suffix",14f,pale,true).apply{setPadding(d(8),d(12),0,d(2))})
+  val seek=SeekBar(this).apply{this.max=max-min;progress=(prefs.getInt(key,def)-min).coerceIn(0,max-min);progressTintList=android.content.res.ColorStateList.valueOf(mint);thumbTintList=android.content.res.ColorStateList.valueOf(pale)}
+  val label=page.getChildAt(page.childCount-1) as TextView
+  seek.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
+   override fun onProgressChanged(s:SeekBar?,v:Int,user:Boolean){label.text="$title: ${v+min}$suffix";if(user)prefs.edit().putInt(key,v+min).apply()}
+   override fun onStartTrackingTouch(s:SeekBar?){}
+   override fun onStopTrackingTouch(s:SeekBar?){}
+  })
+  page.addView(seek)
+ }
+ private fun choices(title:String,key:String,values:List<Pair<String,String>>,fallback:String){
+  page.addView(t(title,15f,pale,true).apply{setPadding(d(8),d(14),0,d(6))})
+  val wrap=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;flexWrapCompat()}
+  val current=prefs.getString(key,fallback)
+  values.forEach{(label,value)->val b=Button(this).apply{text=label;textSize=12f;isAllCaps=false;setTextColor(if(current==value)bg else pale);background=shape(if(current==value)mint else panel,18);setOnClickListener{prefs.edit().putString(key,value).apply();themePage()}}
+   wrap.addView(b,LinearLayout.LayoutParams(0,d(44),1f).apply{marginEnd=d(4);bottomMargin=d(4)})}
+  page.addView(wrap)
+ }
+ private fun LinearLayout.flexWrapCompat(){}
+ private fun themePage(){
+  page.removeAllViews();top("Тема и оформление",true)
+  choices("Стиль клавиатуры","theme",listOf("Material" to "material","Iron" to "iron","Thunder" to "thunder","Transparent" to "trans","Doom" to "doom"),"material")
+  slider("Оттенок акцента","accentHue",0,360,265,"°")
+  slider("Высота клавиш","height",40,64,58," dp")
+  prefSwitch("Анимация клавиш","Эффекты при нажатии","keyAnimation",true)
+  prefSwitch("Звук нажатия","Включить звуковой отклик","sound",true)
+  prefSwitch("Вибрация","Виброотклик клавиш","vibration",true)
+ }
+ private fun soundPage(){
+  page.removeAllViews();top("Вибрация и звук",true)
+  prefSwitch("Звук клавиш","Звуковой отклик при печати","sound",true)
+  prefSwitch("Вибрация клавиш","Тактильный отклик при печати","vibration",true)
+  slider("Сила вибрации","vibrationStrength",0,100,55,"%")
+  slider("Длительность вибрации","vibrationDuration",0,100,35," мс")
+  choices("Характер звука","soundStyle",listOf("Мягкий" to "soft","Щелчок" to "click","Пузырь" to "bubble","Выключен" to "off"),"soft")
+ }
+ private fun buttonPage(){
+  page.removeAllViews();top("Функции кнопок",true)
+  prefSwitch("Автозамена","Исправлять опечатки при пробеле","autocorrect",true)
+  prefSwitch("Проверка орфографии","Подбирать правильное написание","spellcheck",true)
+  prefSwitch("Подсказки слов","Показывать варианты над клавиатурой","suggestions",true)
+  prefSwitch("Мгновенное исправление","Исправлять очевидные опечатки сразу","instantCorrection",true)
+  prefSwitch("Автопунктуация","Добавлять знаки препинания","punctuation",true)
+  prefSwitch("Автозаглавные","Заглавная буква в начале предложения","autoCapitalization",true)
+  prefSwitch("История буфера","Сохранять скопированный текст","clipboardHistory",true)
+  choices("Анимация нажатия","keyEffect",listOf("Авто" to "auto","Пружина" to "jelly","Увеличение" to "pop","Свечение" to "glow","Наклон" to "tilt","Нет" to "none"),"auto")
  }
  private var exportText=""
  private fun saveExample(plugin:Boolean){
