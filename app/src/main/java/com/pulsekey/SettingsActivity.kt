@@ -144,7 +144,7 @@ class SettingsActivity : Activity() {
         toggle(typing, "Автоматическая пунктуация", "punctuation", true)
         toggle(typing, "Заглавная буква в начале предложения", "autoCapitalization", true)
 
-        val translate = panel("Переводчик", "Языковая модель загружается один раз, затем перевод работает на устройстве без сети")
+        val translate = panel("Переводчик", "Языковая модель (около 30 МБ) загружается по Wi-Fi один раз, затем перевод работает на устройстве без сети")
         val translationLanguages = listOf("Английский", "Русский", "Авто", "Испанский", "Немецкий", "Французский", "Китайский", "Японский", "Турецкий", "Украинский", "Итальянский", "Португальский", "Польский", "Корейский", "Арабский", "Хинди")
         spinner(translate, "Язык перевода по умолчанию", translationLanguages, translationLanguages.indexOf(prefs.getString("translatorTarget", "Английский")).coerceAtLeast(0)) { i ->
             prefs.edit().putString("translatorTarget", translationLanguages[i]).apply()
