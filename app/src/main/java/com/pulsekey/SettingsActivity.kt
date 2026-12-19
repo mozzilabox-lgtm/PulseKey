@@ -22,7 +22,7 @@ class SettingsActivity:Activity(){
  private fun top(s:String,back:Boolean){val r=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL;setPadding(0,d(22),0,d(18))}
   if(back)r.addView(t("‹",38f,pale,true).apply{gravity=Gravity.CENTER;background=shape(panel2,50);layoutParams=LinearLayout.LayoutParams(d(54),d(54)).apply{marginEnd=d(12)};setOnClickListener{home()}})
   r.addView(t(s,25f,pale,true));page.addView(r)}
- private fun test(){val e=EditText(this).apply{hint="▦   Проверьте клавиатуру здесь...";setHintTextColor(muted);setTextColor(pale);textSize=16f;setPadding(d(18),d(16),d(18),d(16));background=shape(bg,40,muted);singleLine=true}
+ private fun test(){val e=EditText(this).apply{hint="▦   Проверьте клавиатуру здесь...";setHintTextColor(muted);setTextColor(pale);textSize=16f;setPadding(d(18),d(16),d(18),d(16));background=shape(bg,40,muted);isSingleLine=true}
   page.addView(e,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=d(8)})}
  private fun card(icon:String,title:String,desc:String,click:()->Unit){
   val r=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(d(15),d(16),d(15),d(16));background=shape(panel);setOnClickListener{click()}}
