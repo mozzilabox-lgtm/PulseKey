@@ -14,7 +14,7 @@ import android.widget.TextView
 
 class SettingsActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("pulsekey", Context.MODE_PRIVATE) }
-    private val themes = listOf("material", "iron", "thunder", "trans", "doom", "obsidian", "midnight", "graphite", "abyss", "green", "sakura", "ice")
+    private val themes = listOf("material", "iron", "thunder", "trans", "doom", "obsidian", "midnight", "graphite", "abyss", "code", "sakura", "ice")
     private val themeNames = listOf("Material You", "Iron-Tech", "Thunder", "Mecha", "Hellfire", "Obsidian", "Midnight", "Graphite", "Abyss", "Green Code", "Sakura", "Ice")
     private lateinit var root: LinearLayout
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
