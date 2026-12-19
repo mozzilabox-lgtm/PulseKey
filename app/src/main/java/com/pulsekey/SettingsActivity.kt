@@ -88,7 +88,6 @@ class SettingsActivity:Activity(){
   switchRow("Вибрация клавиш","Тактильный отклик при печати","vibration",true)
   slider("Сила вибрации","vibrationStrength",1,255,140," / 255")
   slider("Длительность вибрации","vibrationDuration",5,80,18," мс")
-  choices("Звуковой стиль клавиш","soundStyle",listOf("По теме" to "theme","Мягкий" to "soft","Чёткий" to "sharp"),"theme")
  }
  private fun buttonPage(){page.removeAllViews();top("Функции кнопок",true)
   switchRow("Автозамена","Исправлять опечатки при пробеле","autocorrect",true)
