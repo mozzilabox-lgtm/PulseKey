@@ -18,6 +18,7 @@ class SettingsActivity:Activity(){
  private val accent=Color.rgb(151,105,255); private val pale=Color.rgb(239,229,255); private val muted=Color.rgb(174,157,202)
  private lateinit var page:LinearLayout
  private fun d(v:Int)=(v*resources.displayMetrics.density).toInt()
+ private fun notifyKeyboard(){sendBroadcast(Intent("com.pulsekey.SETTINGS_CHANGED").setPackage(packageName))}
  private fun shape(c:Int,r:Int=22,stroke:Int=0)=GradientDrawable().apply{setColor(c);cornerRadius=d(r).toFloat();if(stroke!=0)setStroke(d(1),stroke)}
  private fun t(s:String,z:Float=15f,c:Int=pale,b:Boolean=false)=TextView(this).apply{text=s;textSize=z;setTextColor(c);if(b)setTypeface(typeface,Typeface.BOLD);setPadding(0,d(2),0,d(2))}
  private fun heading(s:String){page.addView(t(s,16f,pale,true).apply{setPadding(d(13),d(18),0,d(9))})}
@@ -37,7 +38,7 @@ class SettingsActivity:Activity(){
   val r=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(d(14),d(12),d(14),d(12));background=shape(panel)}
   val col=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;layoutParams=LinearLayout.LayoutParams(0,-2,1f)}
   col.addView(t(title,16f,pale,true));col.addView(t(desc,12f,muted))
-  r.addView(col);r.addView(Switch(this).apply{isChecked=prefs.getBoolean(key,default);thumbTintList=android.content.res.ColorStateList.valueOf(pale);trackTintList=android.content.res.ColorStateList.valueOf(accent);setOnCheckedChangeListener{_,v->prefs.edit().putBoolean(key,v).apply()}})
+  r.addView(col);r.addView(Switch(this).apply{isChecked=prefs.getBoolean(key,default);thumbTintList=android.content.res.ColorStateList.valueOf(pale);trackTintList=android.content.res.ColorStateList.valueOf(accent);setOnCheckedChangeListener{_,v->prefs.edit().putBoolean(key,v).apply();notifyKeyboard()}})
   page.addView(r,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=d(4)})
  }
  private fun slider(title:String,key:String,min:Int,max:Int,def:Int,suffix:String){
@@ -45,7 +46,7 @@ class SettingsActivity:Activity(){
   page.addView(label)
   page.addView(SeekBar(this).apply{this.max=max-min;progress=(prefs.getInt(key,def)-min).coerceIn(0,max-min);progressTintList=android.content.res.ColorStateList.valueOf(accent);thumbTintList=android.content.res.ColorStateList.valueOf(pale)
    setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
-    override fun onProgressChanged(s:SeekBar?,v:Int,user:Boolean){label.text="$title: ${v+min}$suffix";if(user)prefs.edit().putInt(key,v+min).apply()}
+    override fun onProgressChanged(s:SeekBar?,v:Int,user:Boolean){label.text="$title: ${v+min}$suffix";if(user){prefs.edit().putInt(key,v+min).apply();notifyKeyboard()}}
     override fun onStartTrackingTouch(s:SeekBar?){}
     override fun onStopTrackingTouch(s:SeekBar?){}
    })})
@@ -56,7 +57,7 @@ class SettingsActivity:Activity(){
   val current=prefs.getString(key,fallback)
   values.chunked(2).forEach{pair->
    val line=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-   pair.forEach{(label,value)->val b=Button(this).apply{text=label;textSize=12f;isAllCaps=false;setTextColor(if(current==value)bg else pale);background=shape(if(current==value)accent else panel2,16);setOnClickListener{prefs.edit().putString(key,value).apply();when(key){"theme","effects"->themePage();"keyAnimationStyle"->themePage();else->soundPage()}}}
+   pair.forEach{(label,value)->val b=Button(this).apply{text=label;textSize=12f;isAllCaps=false;setTextColor(if(current==value)bg else pale);background=shape(if(current==value)accent else panel2,16);setOnClickListener{prefs.edit().putString(key,value).apply();notifyKeyboard();when(key){"theme","effects"->themePage();"keyAnimationStyle"->themePage();else->soundPage()}}}
     line.addView(b,LinearLayout.LayoutParams(0,d(44),1f).apply{marginEnd=d(5);bottomMargin=d(5)})}
    if(pair.size==1)line.addView(Space(this),LinearLayout.LayoutParams(0,d(44),1f))
    wrap.addView(line)
@@ -132,10 +133,10 @@ class SettingsActivity:Activity(){
  private fun backupPage(){page.removeAllViews();top("Резервная копия",true)
   card("⬆","Экспорт настроек","Сохранить настройки в JSON"){exportBackup()}
   card("⬇","Импорт настроек","Загрузить настройки из JSON"){val i=Intent(Intent.ACTION_OPEN_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="application/json"};startActivityForResult(i,43)}
-  card("↺","Сбросить настройки","Вернуть параметры по умолчанию"){prefs.edit().clear().apply();Toast.makeText(this,"Настройки сброшены. Перезапусти клавиатуру.",Toast.LENGTH_LONG).show()}
+  card("↺","Сбросить настройки","Вернуть параметры по умолчанию"){prefs.edit().clear().apply();notifyKeyboard();Toast.makeText(this,"Настройки сброшены.",Toast.LENGTH_LONG).show()}
  }
  private var exportText=""
- private fun exportBackup(){exportText=prefs.all.entries.joinToString(prefix="{\n",postfix="\n}",separator=",\n"){(k,v)->"\"$k\": ${when(v){is String->"\"${v}\"";else->v.toString()}}"};val i=Intent(Intent.ACTION_CREATE_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="application/json";putExtra(Intent.EXTRA_TITLE,"pulsekey-settings.json")};startActivityForResult(i,42)}
+ private fun exportBackup(){exportText=JSONObject(prefs.all).toString(2);val i=Intent(Intent.ACTION_CREATE_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="application/json";putExtra(Intent.EXTRA_TITLE,"pulsekey-settings.json")};startActivityForResult(i,42)}
  private fun saveExample(plugin:Boolean){exportText=if(plugin)"""{"name":"Мой плагин","version":"1.0.0","description":"Пример плагина PulseKey"}""" else """// PulseKey мод — пример скрипта
 export default { name:"Мой мод", version:"1.0.0" };
 """
@@ -145,7 +146,7 @@ export default { name:"Мой мод", version:"1.0.0" };
   try{
    if(req==42){contentResolver.openOutputStream(data.data!!)?.bufferedWriter()?.use{it.write(exportText)};Toast.makeText(this,"Файл сохранён",0).show()}
    else if(req==41){val name=File(data.data!!.lastPathSegment?: "import-${System.currentTimeMillis()}").name;val dir=File(filesDir,"plugins");dir.mkdirs();val target=File(dir,name);contentResolver.openInputStream(data.data!!)?.use{input->target.outputStream().use{input.copyTo(it)}};Toast.makeText(this,"Файл сохранён: ${target.name}. Автоматическое исполнение модов не включено.",Toast.LENGTH_LONG).show()}
-   else if(req==43){val raw=contentResolver.openInputStream(data.data!!)?.bufferedReader()?.use{it.readText()}?:throw IllegalStateException();val obj=JSONObject(raw);val edit=prefs.edit();val keys=obj.keys();while(keys.hasNext()){val k=keys.next();when(val v=obj.get(k)){is Boolean->edit.putBoolean(k,v);is Int->edit.putInt(k,v);is Long->edit.putLong(k,v);is Double->edit.putFloat(k,v.toFloat());is String->edit.putString(k,v)}};edit.apply();Toast.makeText(this,"Настройки импортированы. Перезапусти клавиатуру.",Toast.LENGTH_LONG).show()}
+   else if(req==43){val raw=contentResolver.openInputStream(data.data!!)?.bufferedReader()?.use{it.readText()}?:throw IllegalStateException();val obj=JSONObject(raw);val edit=prefs.edit();val keys=obj.keys();while(keys.hasNext()){val k=keys.next();when(val v=obj.get(k)){is Boolean->edit.putBoolean(k,v);is Int->edit.putInt(k,v);is Long->edit.putLong(k,v);is Double->edit.putFloat(k,v.toFloat());is String->edit.putString(k,v)}};edit.apply();notifyKeyboard();Toast.makeText(this,"Настройки импортированы.",Toast.LENGTH_LONG).show()}
   }catch(e:Exception){Toast.makeText(this,"Не удалось импортировать файл: ${e.message}",Toast.LENGTH_LONG).show()}
  }
  override fun onCreate(saved:Bundle?){super.onCreate(saved);window.statusBarColor=bg;window.navigationBarColor=bg;window.decorView.setBackgroundColor(bg)
