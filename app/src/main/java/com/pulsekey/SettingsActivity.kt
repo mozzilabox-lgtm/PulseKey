@@ -143,7 +143,8 @@ class SettingsActivity : Activity() {
         window.decorView.setBackgroundColor(Color.rgb(20,20,27))
         val shell=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(10),dp(16),dp(10))}
         val top=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(4),dp(8),dp(4),dp(16))}
-        top.background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(43,35,62),Color.rgb(24,25,34))).apply{cornerRadius=dp(26).toFloat();setStroke(dp(1),Color.rgb(72,61,95))};top.setPadding(dp(17),dp(14),dp(17),dp(15))\n        top.addView(label("PULSEKEY  •  EXPRESSIVE",11f,true).apply{setTextColor(accent())})
+        top.background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(43,35,62),Color.rgb(24,25,34))).apply{cornerRadius=dp(26).toFloat();setStroke(dp(1),Color.rgb(72,61,95))};top.setPadding(dp(17),dp(14),dp(17),dp(15))
+        top.addView(label("PULSEKEY  •  EXPRESSIVE",11f,true).apply{setTextColor(accent())})
         titleView=label("Обзор",30f,true).apply{setTextColor(Color.WHITE)}
         top.addView(titleView);top.addView(label("Настрой клавиатуру под себя",13f))
         shell.addView(top)
