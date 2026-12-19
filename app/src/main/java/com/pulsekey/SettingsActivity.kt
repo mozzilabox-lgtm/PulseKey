@@ -17,13 +17,13 @@ class SettingsActivity : Activity() {
     private val themeNames = listOf("Material You","Obsidian","Midnight","Graphite","Abyss","Iron-Tech","Thunder","Mecha","Hellfire","Green Code","Sakura","Ice")
     private lateinit var page: LinearLayout
     private lateinit var titleView: TextView
-    private var accentHue = 175
+    private var accentHue = 265
     private var selectedTab = 0
     private val ink = Color.rgb(27, 28, 35)
     private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
     private fun accent()=Color.HSVToColor(floatArrayOf(accentHue.toFloat(),.55f,.82f))
-    private fun surface()=Color.rgb(12,43,45)
-    private fun muted()=Color.rgb(157,195,193)
+    private fun surface()=Color.rgb(25,27,39)
+    private fun muted()=Color.rgb(164,169,190)
     private fun label(value:String,size:Float=15f,bold:Boolean=false)=TextView(this).apply {
         text=value;textSize=size;setTextColor(if(bold) Color.WHITE else muted())
         if(bold)setTypeface(typeface,Typeface.BOLD)
@@ -31,7 +31,7 @@ class SettingsActivity : Activity() {
     }
     private fun card(parent:LinearLayout,heading:String,sub:String?=null):LinearLayout {
         val box=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(dp(17),dp(14),dp(17),dp(16))
-            background=GradientDrawable().apply { setColor(surface());cornerRadius=dp(24).toFloat();setStroke(dp(1),Color.rgb(57,58,70)) } }
+            background=GradientDrawable().apply { setColor(surface());cornerRadius=dp(24).toFloat();setStroke(dp(1),Color.rgb(55,58,78)) } }
         box.addView(label(heading,18f,true))
         if(sub!=null)box.addView(label(sub,12f))
         parent.addView(box,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(12)})
@@ -76,7 +76,7 @@ class SettingsActivity : Activity() {
     }
     private fun showTab(index:Int){
         selectedTab=index
-        val names=listOf("Обзор","Ввод","Инструменты","Система")
+        val names=listOf("Обзор","Ввод","Инструменты","Моды","Система")
         titleView.text=names[index]
         page.animate().cancel();page.alpha=0f;page.translationY=dp(12).toFloat()
         page.removeAllViews()
@@ -84,14 +84,14 @@ class SettingsActivity : Activity() {
             0->overview()
             1->typing()
             2->tools()
-            else->system()
+            3->plugins()\n            else->system()
         }
         page.animate().alpha(1f).translationY(0f).setDuration(240).setInterpolator(DecelerateInterpolator()).start()
         val nav=findViewById<LinearLayout>(9001)
         for(i in 0 until nav.childCount){
             val b=nav.getChildAt(i) as TextView
             b.setTextColor(if(i==index)accent() else muted())
-            b.background=if(i==index)GradientDrawable().apply{setColor(Color.rgb(54,48,70));cornerRadius=dp(18).toFloat()} else null
+            b.background=if(i==index)GradientDrawable().apply{setColor(Color.rgb(48,43,73));cornerRadius=dp(18).toFloat()} else null
         }
     }
     private fun themePicker(parent:LinearLayout) {
@@ -202,6 +202,41 @@ class SettingsActivity : Activity() {
         toggle(c,"Сохранять историю буфера","clipboardHistory")
         c.addView(label("Закреплённые элементы можно хранить отдельно от обычной истории."))
     }
+    private fun pluginItem(parent:LinearLayout, title:String, description:String, key:String, default:Boolean=true) {
+        val box=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            setPadding(dp(13),dp(10),dp(13),dp(10))
+            background=GradientDrawable().apply {
+                setColor(Color.rgb(31,34,49)); cornerRadius=dp(17).toFloat()
+                setStroke(dp(1),Color.rgb(57,60,82))
+            }
+        }
+        val head=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL }
+        head.addView(label(title,15f,true).apply { layoutParams=LinearLayout.LayoutParams(0,-2,1f) })
+        head.addView(Switch(this).apply {
+            isChecked=prefs.getBoolean(key,default)
+            thumbTintList=android.content.res.ColorStateList.valueOf(accent())
+            setOnCheckedChangeListener { _, enabled -> prefs.edit().putBoolean(key,enabled).apply() }
+        })
+        box.addView(head)
+        box.addView(label(description,12f))
+        parent.addView(box,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(9) })
+    }
+    private fun plugins() {
+        val intro=card(page,"Плагины и режимы","Встроенные модули PulseKey — включай только то, чем пользуешься")
+        intro.addView(label("Модули уже входят в приложение. Переключатели управляют доступными функциями клавиатуры, а не загружают сторонние APK."))
+        caption(page,"ВВОД И ПЕРСОНАЛИЗАЦИЯ")
+        pluginItem(page,"Словарь и исправление","Локальный словарь, проверка орфографии и исправление опечаток","spellcheck")
+        pluginItem(page,"Автокоррекция","Автоматическая замена частых опечаток","autocorrect")
+        pluginItem(page,"Подсказки и продолжение фразы","Варианты слов и персональные сочетания","suggestions")
+        caption(page,"ИНСТРУМЕНТЫ КЛАВИАТУРЫ")
+        pluginItem(page,"Буфер обмена","История скопированного текста и закреплённые фрагменты","clipboardHistory")
+        pluginItem(page,"Переводчик","Перевод выделенного или введённого текста на устройстве","translatorEnabled")
+        pluginItem(page,"Анимация клавиш","Анимированные нажатия и визуальные эффекты","keyAnimation")
+        pluginItem(page,"Звуки и вибрация","Тактильная и звуковая обратная связь","sound")
+        val note=card(page,"О совместимости","Настройки сохраняются на устройстве")
+        note.addView(label("Если модуль выключен, соответствующая функция не должна отвлекать во время набора. Основные настройки доступны также во вкладках «Ввод» и «Инструменты»."))
+    }
     private fun system(){
         val p=card(page,"Производительность","Баланс скорости и визуальных эффектов")
         spinner(p,"Качество анимации",listOf("Авто","Эконом","Баланс","Максимум"),listOf("auto","0","1","2").indexOf(prefs.getString("quality","auto")).coerceAtLeast(0)){i->prefs.edit().putString("quality",listOf("auto","0","1","2")[i]).apply()}
@@ -213,12 +248,12 @@ class SettingsActivity : Activity() {
     }
     override fun onCreate(savedInstanceState:Bundle?){
         super.onCreate(savedInstanceState)
-        accentHue=prefs.getInt("accentHue",175).coerceIn(0,360)
-        window.statusBarColor=Color.rgb(5,24,27);window.navigationBarColor=Color.rgb(5,24,27)
-        window.decorView.setBackgroundColor(Color.rgb(5,24,27))
+        accentHue=prefs.getInt("accentHue",265).coerceIn(0,360)
+        window.statusBarColor=Color.rgb(13,15,25);window.navigationBarColor=Color.rgb(13,15,25)
+        window.decorView.setBackgroundColor(Color.rgb(13,15,25))
         val shell=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(10),dp(16),dp(10))}
         val top=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(4),dp(8),dp(4),dp(16))}
-        top.background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(10,83,78),Color.rgb(7,35,40))).apply{cornerRadius=dp(26).toFloat();setStroke(dp(1),Color.rgb(32,135,125))};top.setPadding(dp(17),dp(14),dp(17),dp(15))
+        top.background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(58,43,105),Color.rgb(17,22,39))).apply{cornerRadius=dp(26).toFloat();setStroke(dp(1),Color.rgb(122,103,230))};top.setPadding(dp(17),dp(14),dp(17),dp(15))
         top.addView(label("PULSEKEY  •  EXPRESSIVE",11f,true).apply{setTextColor(accent())})
         titleView=label("Обзор",30f,true).apply{setTextColor(Color.WHITE)}
         top.addView(titleView);top.addView(label("Настрой клавиатуру под себя",13f))
