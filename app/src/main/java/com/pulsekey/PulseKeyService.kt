@@ -381,6 +381,9 @@ class PulseKeyService : InputMethodService() {
         val s = wv.settings
         s.javaScriptEnabled = true
         s.domStorageEnabled = true
+        // The bundled offline dictionary is loaded with fetch() from android_asset.
+        s.allowFileAccess = true
+        @Suppress("DEPRECATION") s.allowFileAccessFromFileURLs = true
         s.mediaPlaybackRequiresUserGesture = false
         s.textZoom = 100
         s.setSupportZoom(false)
