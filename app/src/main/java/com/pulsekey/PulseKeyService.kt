@@ -22,6 +22,10 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import org.json.JSONObject
+import com.google.mlkit.nl.translate.DownloadConditions
+import com.google.mlkit.nl.translate.TranslateLanguage
+import com.google.mlkit.nl.translate.Translation
+import com.google.mlkit.nl.translate.TranslatorOptions
 import java.util.concurrent.Callable
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
@@ -96,6 +100,66 @@ class PulseKeyService : InputMethodService() {
     }
 
     inner class Bridge {
+        @JavascriptInterface
+        fun translate(text: String, targetName: String) {
+            val value = text.take(5000)
+            if (value.isBlank()) {
+                main.post { js("window.PK&&PK.translationStatus('Сначала введи текст')") }
+                return
+            }
+            val sourceTag = if (Regex("[а-яё]", RegexOption.IGNORE_CASE).containsMatchIn(value)) "ru" else "en"
+            val targetTag = when (targetName) {
+                "Русский" -> "ru"
+                "Английский" -> "en"
+                "Испанский" -> "es"
+                "Немецкий" -> "de"
+                "Французский" -> "fr"
+                "Китайский" -> "zh"
+                "Японский" -> "ja"
+                "Турецкий" -> "tr"
+                "Украинский" -> "uk"
+                "Итальянский" -> "it"
+                "Португальский" -> "pt"
+                "Польский" -> "pl"
+                "Корейский" -> "ko"
+                "Арабский" -> "ar"
+                "Хинди" -> "hi"
+                "Авто" -> if (sourceTag == "ru") "en" else "ru"
+                else -> "en"
+            }
+            if (sourceTag == targetTag) {
+                main.post { js("window.PK&&PK.translationResult(" + JSONObject.quote(value) + ")") }
+                return
+            }
+            val source = TranslateLanguage.fromLanguageTag(sourceTag)
+            val target = TranslateLanguage.fromLanguageTag(targetTag)
+            if (source == null || target == null) {
+                main.post { js("window.PK&&PK.translationStatus('Эта языковая пара не поддерживается')") }
+                return
+            }
+            main.post { js("window.PK&&PK.translationStatus('Подготовка языковой модели…')") }
+            val translator = Translation.getClient(
+                TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(target).build()
+            )
+            translator.downloadModelIfNeeded(DownloadConditions.Builder().build())
+                .addOnSuccessListener {
+                    main.post { js("window.PK&&PK.translationStatus('Перевожу на устройстве…')") }
+                    translator.translate(value)
+                        .addOnSuccessListener { result ->
+                            main.post { js("window.PK&&PK.translationResult(" + JSONObject.quote(result) + ")") }
+                            translator.close()
+                        }
+                        .addOnFailureListener {
+                            main.post { js("window.PK&&PK.translationStatus('Не удалось перевести этот текст')") }
+                            translator.close()
+                        }
+                }
+                .addOnFailureListener {
+                    main.post { js("window.PK&&PK.translationStatus('Для первого перевода скачай языковую модель при подключении к интернету. После загрузки перевод будет работать офлайн.')") }
+                    translator.close()
+                }
+        }
+
         @JavascriptInterface
         fun getSettings(): String = onMain("{}") {
             val p = prefs()
