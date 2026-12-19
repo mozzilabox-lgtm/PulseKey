@@ -1,0 +1,7 @@
+Russian frequency dictionary (10,000 words)
+Source: hingston/russian, 10000-russian-words-cyrillic-only.txt
+Original corpus: University of Leeds Corpus, internet-ru.num
+License: Creative Commons Attribution 2.5 (CC BY 2.5)
+Source repository: https://github.com/hingston/russian
+Corpus source: http://corpus.leeds.ac.uk/frqc/internet-ru.num
+Attribution: corpus editing and cleanup by hingston.

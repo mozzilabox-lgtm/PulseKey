@@ -2,6 +2,8 @@ package com.pulsekey
 
 import android.annotation.SuppressLint
 import android.content.ClipData
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.Configuration
@@ -37,6 +39,12 @@ class PulseKeyService : InputMethodService() {
     private var web: WebView? = null
     private var box: FrameLayout? = null
     private var heightDp = 350
+    @Volatile private var pageLoaded = false
+    private val settingsReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: android.content.Intent?) {
+            if (pageLoaded) main.post { js("window.PK&&PK.refreshSettings();window.PK&&PK.ready&&PK.ready()") }
+        }
+    }
 
     // Time of the last edit made by the keyboard itself; the field's own reports are ignored right after it.
     @Volatile private var lastOwnEdit = 0L
@@ -190,13 +198,19 @@ class PulseKeyService : InputMethodService() {
                 .put("autocorrect", p.getBoolean("autocorrect", true))
                 .put("suggestions", p.getBoolean("suggestions", true))
                 .put("instantCorrection", p.getBoolean("instantCorrection", true))
+                .put("keyAnimation", p.getBoolean("keyAnimation", true))
+                .put("keyAnimationStyle", p.getString("keyAnimationStyle", "auto"))
+                .put("keyAnimation", p.getBoolean("keyAnimation", true))
                 .put("sound", p.getBoolean("sound", true))
                 .put("vibration", p.getBoolean("vibration", true))
                 .put("clipboardHistory", p.getBoolean("clipboardHistory", true))
                 .put("punctuation", p.getBoolean("punctuation", true))
                 .put("autoCapitalization", p.getBoolean("autoCapitalization", true))
                 .put("translatorTarget", p.getString("translatorTarget", "Английский"))
-                .put("accentHue", p.getInt("accentHue", 265)).toString()
+                .put("accentHue", p.getInt("accentHue", 265))
+                .put("soundVolume", p.getInt("soundVolume", 80))
+                .put("vibrationStrength", p.getInt("vibrationStrength", 140))
+                .put("vibrationDuration", p.getInt("vibrationDuration", 18)).toString()
         }
         @JavascriptInterface
         fun saveSettings(json: String) {
@@ -210,13 +224,19 @@ class PulseKeyService : InputMethodService() {
                     .putBoolean("autocorrect", o.optBoolean("autocorrect", true))
                     .putBoolean("suggestions", o.optBoolean("suggestions", true))
                     .putBoolean("instantCorrection", o.optBoolean("instantCorrection", true))
+                    .putBoolean("keyAnimation", o.optBoolean("keyAnimation", true))
+                    .putString("keyAnimationStyle", o.optString("keyAnimationStyle", "auto"))
+                    .putBoolean("keyAnimation", o.optBoolean("keyAnimation", true))
                     .putBoolean("sound", o.optBoolean("sound", true))
                     .putBoolean("vibration", o.optBoolean("vibration", true))
                     .putBoolean("clipboardHistory", o.optBoolean("clipboardHistory", true))
                     .putBoolean("punctuation", o.optBoolean("punctuation", true))
                     .putBoolean("autoCapitalization", o.optBoolean("autoCapitalization", true))
                     .putString("translatorTarget", o.optString("translatorTarget", "Английский"))
-                    .putInt("accentHue", o.optInt("accentHue", 265).coerceIn(0, 360)).apply()
+                    .putInt("accentHue", o.optInt("accentHue", 265).coerceIn(0, 360))
+                    .putInt("soundVolume", o.optInt("soundVolume", 80).coerceIn(0, 100))
+                    .putInt("vibrationStrength", o.optInt("vibrationStrength", 140).coerceIn(1, 255))
+                    .putInt("vibrationDuration", o.optInt("vibrationDuration", 18).coerceIn(5, 80)).apply()
             } catch (_: Exception) { }
         }
         @JavascriptInterface
@@ -264,20 +284,21 @@ class PulseKeyService : InputMethodService() {
         fun vibrate(csv: String) {
             try {
                 val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
-                val parts = csv.split(',').mapNotNull { it.trim().toLongOrNull() }.filter { it >= 0 }
-                if (parts.isEmpty()) return
-                if (parts.size == 1) {
-                    vibrator.vibrate(
-                        VibrationEffect.createOneShot(maxOf(parts[0], 10L), VibrationEffect.DEFAULT_AMPLITUDE)
-                    )
+                val raw = csv.split(',').mapNotNull { it.trim().toLongOrNull() }.filter { it >= 0L }
+                if (raw.isEmpty()) return
+                val strength = prefs().getInt("vibrationStrength", 140).coerceIn(1, 255)
+                val scale = prefs().getInt("vibrationDuration", 18).coerceIn(5, 80) / 18f
+                val timings = raw.map { if (it == 0L) 0L else (it * scale).toLong().coerceAtLeast(1L) }.toLongArray()
+                if (timings.size == 1) {
+                    vibrator.vibrate(VibrationEffect.createOneShot(timings[0].coerceAtLeast(5L), strength))
                 } else {
-                    vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0) + parts.toLongArray(), -1))
+                    val amplitudes = IntArray(timings.size) { i -> if (timings[i] == 0L) 0 else strength }
+                    vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
                 }
-            } catch (e: Exception) {
-                // Vibration is optional.
+            } catch (_: Exception) {
+                // Haptics are optional and may be disabled by the system.
             }
         }
-
         @JavascriptInterface
         fun setHeight(dp: Int) {
             main.post { applyHeight(dp.coerceIn(120, 700)) }
@@ -368,7 +389,13 @@ class PulseKeyService : InputMethodService() {
         s.builtInZoomControls = false
         wv.addJavascriptInterface(Bridge(), "Android")
         wv.webChromeClient = WebChromeClient()
-        wv.webViewClient = WebViewClient()
+        wv.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                pageLoaded = true
+                js("window.PK&&PK.refreshSettings();window.PK&&PK.ready&&PK.ready()")
+            }
+        }
         wv.loadUrl("file:///android_asset/index.html")
 
         val b = FrameLayout(this)
@@ -380,6 +407,8 @@ class PulseKeyService : InputMethodService() {
 
     override fun onCreate() {
         super.onCreate()
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(settingsReceiver, IntentFilter("com.pulsekey.SETTINGS_CHANGED"), Context.RECEIVER_NOT_EXPORTED)
+        else @Suppress("DEPRECATION") registerReceiver(settingsReceiver, IntentFilter("com.pulsekey.SETTINGS_CHANGED"))
         buildWeb()
     }
 
@@ -395,6 +424,7 @@ class PulseKeyService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         imeOptions = info?.imeOptions ?: 0
+        if (pageLoaded) js("window.PK&&PK.refreshSettings()")
         pushState()
     }
 
@@ -432,6 +462,7 @@ class PulseKeyService : InputMethodService() {
     }
 
     override fun onDestroy() {
+        try { unregisterReceiver(settingsReceiver) } catch (_: Exception) { }
         main.removeCallbacksAndMessages(null)
         web?.destroy()
         web = null

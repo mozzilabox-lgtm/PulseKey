@@ -138,14 +138,37 @@ const S={lang:'ru',mode:'abc',shift:1,t:'material',snd:1,vib:1,vol:80,op:100,kh:
 let HUE=265,AC=null,lastSp=0,lastSh=0,tilt=0,pulse=0,fl=0,bolt=null,bw=0,bh=0,VW=0,VH=0,DPR=1,fr=0,tm=0,NB,AX,MG,ema=.016,hadFx=0,bgDirty=1,SM,TL='Английский',CB=[],Qa=IME||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=2?1:2;
 const P=[],PT={};
 try{const q=JSON.parse(localStorage.getItem('pk'));if(q){Object.assign(S,q.S);HUE=S.hue=q.h||HUE}}catch(e){}
-try{if(window.Android&&Android.getSettings){const z=JSON.parse(Android.getSettings());if(z.theme)S.t=z.theme;if(z.height)S.kh=+z.height;if(z.quality!=null)S.q=String(z.quality);if(z.effects!=null)S.fx=z.effects;if(z.spellcheck!=null)S.sp=+z.spellcheck;if(z.autocorrect!=null)S.ac=+z.autocorrect;if(z.suggestions!=null)S.sg=+z.suggestions;if(z.instantCorrection!=null)S.inst=+z.instantCorrection;if(z.punctuation!=null)S.pc=+z.punctuation;if(z.autoCapitalization!=null)S.cap=+z.autoCapitalization;if(z.sound!=null)S.snd=+z.sound;if(z.vibration!=null)S.vib=+z.vibration;if(z.clipboardHistory!=null)S.cb=+z.clipboardHistory;if(z.accentHue!=null)HUE=S.hue=+z.accentHue;if(z.translatorTarget)TL=z.translatorTarget;}}catch(e){}
-const save=()=>{try{localStorage.setItem('pk',JSON.stringify({S:{...S,mode:'abc',shift:1},h:HUE}));if(window.Android&&Android.saveSettings)Android.saveSettings(JSON.stringify({theme:S.t,height:S.kh,quality:S.q,effects:S.fx,spellcheck:S.sp,autocorrect:S.ac,suggestions:S.sg,instantCorrection:S.inst,punctuation:S.pc,autoCapitalization:S.cap,sound:S.snd,vibration:S.vib,clipboardHistory:S.cb,accentHue:HUE,translatorTarget:TL}))}catch(e){}};
+try{if(window.Android&&Android.getSettings){const z=JSON.parse(Android.getSettings());if(z.theme)S.t=z.theme;if(z.height)S.kh=+z.height;if(z.quality!=null)S.q=String(z.quality);if(z.effects!=null)S.fx=z.effects;if(z.spellcheck!=null)S.sp=+z.spellcheck;if(z.autocorrect!=null)S.ac=+z.autocorrect;if(z.suggestions!=null)S.sg=+z.suggestions;if(z.instantCorrection!=null)S.inst=+z.instantCorrection;if(z.keyAnimationStyle)S.ka=z.keyAnimationStyle;if(z.keyAnimationStyle)S.ka=z.keyAnimationStyle;if(z.keyAnimation===false)S.ka='none';else if(z.keyAnimation===true&&S.ka==='none')S.ka='auto';if(z.punctuation!=null)S.pc=+z.punctuation;if(z.autoCapitalization!=null)S.cap=+z.autoCapitalization;if(z.sound!=null)S.snd=+z.sound;if(z.vibration!=null)S.vib=+z.vibration;if(z.clipboardHistory!=null)S.cb=+z.clipboardHistory;if(z.accentHue!=null)HUE=S.hue=+z.accentHue;if(z.soundVolume!=null)S.vol=+z.soundVolume;if(z.translatorTarget)TL=z.translatorTarget;}}catch(e){}
+const save=()=>{try{localStorage.setItem('pk',JSON.stringify({S:{...S,mode:'abc',shift:1},h:HUE}));if(window.Android&&Android.saveSettings)Android.saveSettings(JSON.stringify({theme:S.t,height:S.kh,quality:S.q,effects:S.fx,spellcheck:S.sp,autocorrect:S.ac,suggestions:S.sg,instantCorrection:S.inst,keyAnimation:S.ka!=='none',keyAnimationStyle:S.ka,punctuation:S.pc,autoCapitalization:S.cap,sound:S.snd,vibration:S.vib,clipboardHistory:S.cb,accentHue:HUE,soundVolume:S.vol,translatorTarget:TL}))}catch(e){}};
 /* ---------- словари и подсказки ---------- */
 const W={ru:'привет как дела что это ты он она мы вы они да нет хорошо спасибо пожалуйста сегодня завтра вчера сейчас потом когда где почему можно нужно хочу могу буду люблю клавиатура телефон работа дом друг время день ночь утро вечер жизнь человек мир город слово очень тоже только если будет была было быть есть всё тебя меня тебе мне здравствуйте пока давай конечно сделать смотри игра музыка звук тема цвет красиво круто быстро плавно работать понимаю знаю думаю говорю делаю вижу иду пишу читаю смотрю слушаю играю люди дети семья мама папа брат сестра школа магазин улица машина погода деньги вопрос ответ проблема помощь важно интересно сложно просто нормально отлично плохо новый старый большой маленький первый последний другой каждый всегда никогда иногда опять снова уже ещё здесь там туда который какой такой этот мой твой наш ваш вместе после перед через между около потому поэтому чтобы может должен готов рад спать пить ехать ждать звонить писать'.split(' '),
 en:'the be to of and in that have it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us hello thanks please keyboard phone smooth theme sound are was were been has had does did going said told asked wanted needed thing things world life school family friend friends home house city country night morning evening today tomorrow yesterday great little long right still every never always again before between under while should another through during really something everything nothing someone maybe sorry okay love music game games video photo message call computer internet water food coffee'.split(' ')};
 W.ru.push(...'приложение приложение проект разработка обновить скачать установить работает работаете почему сегодня завтра пожалуйста клавиша клавиши подсказка подсказки исправление исправить перевод переводчик язык языки буфер обмена история закрепить удалить вставить скопировать вырезать настройки тема тёмный тёмная плавность скорость производительность анимация эффект эффекты красивый удобный быстрый'.split(' '));W.en.push(...'application project development update download install working why today tomorrow please key keys suggestion suggestions correction translate translator language languages clipboard history pin delete paste copy cut settings theme dark smooth performance animation effect effects'.split(' '));
 W.ru.push(...["абсолютно","аккуратно","активно","аккуратный","анализировать","антивирус","аппарат","аппаратный","архив","архивировать","безопасность","безопасный","библиотека","браузер","важный","возможность","возможный","водитель","включить","выключить","включение","выключение","вход","выход","выбор","выбирать","вычисление","вычислять","главное","главный","готовность","готовый","грамотный","грамотно","графика","графический","действие","действия","задача","задачи","запустить","запуск","закрыть","закрытие","загрузка","загружать","заметка","заметки","изображение","изображений","инструкция","инструкции","инструмент","инструменты","интерфейс","исправлять","исправлено","качество","камера","категория","клавиатурный","кнопка","кнопки","код","команда","компьютерный","конфигурация","копия","корпус","красивее","курсор","легко","лёгкий","максимум","минимальный","модель","мощность","настройка","настроить","обновление","оперативный","оригинальный","ошибка","ошибки","отключить","открыть","открытие","отправить","отправка","ответить","ответы","память","переключить","переключение","поддержка","поддерживать","пользователь","приложение","приложения","программа","программы","программный","производить","производительность","проверка","проверять","проект","проекты","режим","режимы","результат","результаты","решение","решения","русский","русская","система","системный","сохранить","сохранение","создать","создание","сообщение","сообщения","скорость","смартфон","совет","советы","современный","соединение","состояние","список","справка","среда","стабильный","стабильность","стиль","страница","структура","таблица","текст","технология","тест","тестировать","точность","удобство","устройство","улучшить","улучшение","управление","установить","установка","функция","функции","цветной","цифровой","частота","частый","шанс","экран","экранный","элемент","элементы","энергия","эффективно","эффективный","язык","языковой","языки"]);W.en.push(...["about","above","access","account","action","active","actually","address","advanced","after","again","agent","algorithm","all","allow","almost","already","also","always","android","another","answer","app","appearance","apply","area","article","assistant","audio","automatic","available","background","backup","balance","basic","battery","best","better","build","button","cache","call","camera","change","chat","check","choose","clipboard","cloud","code","color","command","common","compare","complete","connection","control","create","current","custom","data","default","delete","design","device","dictionary","digital","display","download","edit","effect","email","enable","engine","english","error","example","experience","fast","feature","file","find","finish","fix","focus","folder","format","function","game","generate","github","good","graphic","guide","help","history","home","improve","include","input","install","interface","keyboard","language","large","latest","layout","learn","library","like","link","list","local","lock","look","manage","many","material","menu","message","model","modern","mode","more","move","multiple","music","native","network","new","note","notification","number","offline","open","option","original","output","page","password","performance","personal","phone","photo","pin","place","platform","please","preference","preview","private","process","profile","project","quality","quick","read","recent","refresh","release","remove","replace","reply","report","reset","result","save","search","secure","select","send","service","settings","setup","share","show","sign","simple","size","smooth","software","source","speed","spell","spelling","start","status","storage","style","suggestion","support","system","table","tap","task","text","theme","thing","time","tool","translate","translation","translator","update","upload","use","user","value","version","video","view","voice","web","widget","wifi","window","word","write"]);
-const D={};for(const k in W)D[k]={a:W[k],s:new Set(W[k])};const USER=new Set;
+const D={};for(const k in W)D[k]={a:W[k],s:new Set(W[k])};
+/* Offline Russian frequency list: hingston/russian, 10k Cyrillic words.
+   Loaded from the bundled asset so suggestions work without network access. */
+const USER=new Set();
+try{const u=JSON.parse(localStorage.getItem('pk_user_words')||'[]');u.forEach(w=>USER.add(w))}catch(_){}
+fetch('dictionary_ru.txt').then(r=>r.ok?r.text():'').then(raw=>{
+  const words=raw.split(/\s+/u).map(w=>w.trim().toLocaleLowerCase()).filter(w=>/^[а-яё]{2,}$/u.test(w));
+  const d=D.ru;if(!d)return;
+  for(const w of words){if(!d.s.has(w)){d.s.add(w);d.a.push(w)}}
+  if(typeof sug==='function')sug();
+}).catch(()=>{});
+const rememberWord=w=>{if(!w||USER.has(w))return;USER.add(w);try{localStorage.setItem('pk_user_words',JSON.stringify([...USER].slice(-1000)))}catch(_){}};
+/* Private on-device bigram learning: only word pairs and counts are stored locally. */
+let BIGRAM={};
+try{BIGRAM=JSON.parse(localStorage.getItem('pk_bigram')||'{}')||{}}catch(_){BIGRAM={}}
+function rememberPair(prev,next){
+ if(!prev||!next||prev.length>32||next.length>32)return;
+ const key=prev.toLocaleLowerCase();
+ const row=BIGRAM[key]||(BIGRAM[key]={});
+ row[next.toLocaleLowerCase()]=Math.min(99,(row[next.toLocaleLowerCase()]||0)+1);
+ const keys=Object.keys(BIGRAM);if(keys.length>500)delete BIGRAM[keys[0]];
+ try{localStorage.setItem('pk_bigram',JSON.stringify(BIGRAM))}catch(_){}
+}
+
 const NX={привет:['как','друг','мир'],как:['дела','ты','это'],спасибо:['большое','тебе','за'],hello:['there','world','how'],how:['are','to','do'],thank:['you','so','very']},NXD={ru:['привет','как','я'],en:['hello','the','how']};
 function within1(a,b){if(a===b)return true;const la=a.length,lb=b.length;if(Math.abs(la-lb)>1)return false;let i=0;while(i<la&&i<lb&&a[i]===b[i])i++;if(la===lb)return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));return la>lb?a.slice(i+1)===b.slice(i):a.slice(i)===b.slice(i+1)}
 function adj(c,d){const R=L[S.lang],f=x=>{for(let r=0;r<3;r++){const i=R[r].indexOf(x);if(i>=0)return[r,i]}};const p=f(c),q=f(d);return p&&q&&Math.abs(p[0]-q[0])<=1&&Math.abs(p[1]-q[1])<=1}
@@ -155,16 +178,47 @@ const cw=()=>{const m=out.value.slice(0,out.selectionStart).match(/\p{L}+$/u);re
 function after(){const v=out.value.slice(0,out.selectionStart);if(S.mode=='abc'&&S.shift!==2){S.shift=(!S.cap||PLAIN?0:!v||/\n$/.test(v)||/[.!?]\s+$/.test(v))?1:0;lab()}sug()}
 function ins(t){AC=null;out.focus({preventScroll:true});out.setRangeText(t,out.selectionStart,out.selectionEnd,'end');after()}
 const del=(a,b)=>{if(a.length-b.length!=1)return 0;let i=0;while(b[i]===a[i])i++;return a.slice(i+1)===b.slice(i)&&(i<b.length||a[i]===a[i-1])};
-function best(w,d,ins){if(w.length<3||d.s.has(w)||USER.has(w))return;if(!ins&&MIS[w])return MIS[w];if(ins)return;const hits=[];for(const x of d.a){if(x===w||Math.abs(x.length-w.length)>1)continue;if(x.length===w.length?(fixc(w,x)||del(w,x)||adjacentSwap(w,x)):w.length>=4&&(del(w,x)||del(x,w)))hits.push(x);if(hits.length>1)return;}return hits.length===1?hits[0]:undefined;}
+function editScore(a,b){
+ if(Math.abs(a.length-b.length)>2)return 99;
+ const n=a.length,m=b.length,dp=Array.from({length:n+1},()=>Array(m+1).fill(99));
+ for(let i=0;i<=n;i++)dp[i][0]=i;
+ for(let j=0;j<=m;j++)dp[0][j]=j;
+ for(let i=1;i<=n;i++)for(let j=Math.max(1,i-2);j<=Math.min(m,i+2);j++){
+  const same=a[i-1]===b[j-1],near=!same&&adj(a[i-1],b[j-1]);
+  dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(same ? 0 : (near ? .45 : 1)));
+  if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])dp[i][j]=Math.min(dp[i][j],dp[i-2][j-2]+.45);
+ }
+ return dp[n][m];
+}
+function candidates(w,d,limit=3){
+ if(!w||w.length<2)return [];
+ const out=[];
+ for(let i=0;i<d.a.length;i++){
+  const x=d.a[i];if(x===w||Math.abs(x.length-w.length)>2)continue;
+  const score=editScore(w,x);
+  if(score<= (w.length>6?1.65:1.05))out.push({word:x,score,rank:i});
+ }
+ out.sort((a,b)=>(a.score+(a.rank/Math.max(1,d.a.length))*.12)-(b.score+(b.rank/Math.max(1,d.a.length))*.12));
+ return out.slice(0,limit);
+}
+function best(w,d,ins){
+ if(w.length<3||d.s.has(w)||USER.has(w)||ins)return;
+ if(MIS[w])return MIS[w];
+ const hits=candidates(w,d,2);
+ if(!hits.length)return;
+ const first=hits[0],second=hits[1];
+ // Never silently replace a word when two dictionary matches are similarly plausible.
+ return first.score<=.65&&(!second||second.score-first.score>=.4)?first.word:undefined;
+}
 function adjacentSwap(a,b){if(a.length!==b.length)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;return i<a.length&&a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2)}
 const R1=/(\p{L}+) +(но|зато|однако|хотя|чтобы|котор(?:ый|ая|ое|ые|ого|ой|ому|ым|ых|ую|ыми)|потому что|так как|but|although|whereas)$/iu,R2=/(^|[.!?] +|\n)(привет|здравствуйте|здравствуй|ну|конечно|кстати|например|итак|hello|hi|hey) +\p{L}+$/iu,QW=/^(как|что|где|когда|почему|зачем|кто|куда|откуда|сколько|какой|какая|какие|чей|how|what|where|when|why|who|whose|which)$/i;
 const ins0=p=>{const c=out.selectionStart;out.setRangeText(',',p,p);out.setSelectionRange(c+1,c+1)};
 const eos=()=>{const f=out.value.slice(0,out.selectionStart).split(/[.!?\n]/).pop().trim().split(/\s+/)[0];return QW.test(f)?'?':'.'};
 function punct(t){const v=out.value.slice(0,out.selectionStart);let m;if(t==' '){if((m=v.match(R1))&&!/^(и|или|а|но|да|не|ни|что|and|or|but)$/i.test(m[1]))ins0(m.index+m[1].length);else if(m=v.match(R2))ins0(m.index+m[1].length+m[2].length)}else if(/[\p{L}\d)]$/u.test(v))t=eos()+t;return t}
-function commit(t){if(S.pc&&!PLAIN&&(t==' '||t=='\n'))t=punct(t);const w=cw(),lw=w.toLowerCase(),d=D[S.lang];let a=null;if(S.ac&&!PLAIN&&w.length>2&&!d.s.has(lw)&&!USER.has(lw)){const c=best(lw,d,0);if(c){const st=out.selectionStart-w.length;out.setRangeText(caseLike(w,c),st,out.selectionStart,'end');a={st,orig:w}}else USER.add(lw)}ins(t);if(a){a.pos=out.selectionStart;AC=a}}
+function commit(t){if(S.pc&&!PLAIN&&(t==' '||t=='\n'))t=punct(t);const w=cw(),lw=w.toLowerCase(),d=D[S.lang];const before=out.value.slice(0,Math.max(0,out.selectionStart-w.length)).match(/(\p{L}+)\s*$/u);if(w&&before&&(t==' '||t=='\n'))rememberPair(before[1],lw);let a=null;if(S.ac&&!PLAIN&&w.length>2&&!d.s.has(lw)&&!USER.has(lw)){const c=best(lw,d,0);if(c){const st=out.selectionStart-w.length;out.setRangeText(caseLike(w,c),st,out.selectionStart,'end');a={st,orig:w}}else rememberWord(lw)}ins(t);if(a){a.pos=out.selectionStart;AC=a}}
 function instant(){const w=cw(),lw=w.toLowerCase(),c=MIS[lw];if(!c||!S.sp)return;const st=out.selectionStart-w.length;out.setRangeText(caseLike(w,c),st,out.selectionStart,'end');AC={st,orig:w,pos:out.selectionStart};sug()}
-function bs(){out.focus({preventScroll:true});if(AC&&out.selectionStart===AC.pos){out.setRangeText(AC.orig,AC.st,AC.pos,'end');USER.add(AC.orig.toLowerCase());AC=null;return after()}AC=null;let s=out.selectionStart,e=out.selectionEnd;if(s===e&&s>0)s-=/[\udc00-\udfff]/.test(out.value[s-1])?2:1;out.setRangeText('',s,e,'end');after()}
-function sug(){const w=cw().toLowerCase(),d=D[S.lang];let r;if(w){r=d.a.filter(x=>x.startsWith(w)&&x!==w).slice(0,3);for(const x of d.a){if(r.length>2)break;if(!r.includes(x)&&x!==w&&within1(w,x))r.push(x)}if(!r.length)r=[cw()]}else{const m=out.value.slice(0,out.selectionStart).match(/(\p{L}+)\s+$/u);r=(m&&NX[m[1].toLowerCase()])||NXD[S.lang]}
+function bs(){out.focus({preventScroll:true});if(AC&&out.selectionStart===AC.pos){out.setRangeText(AC.orig,AC.st,AC.pos,'end');rememberWord(AC.orig.toLowerCase());AC=null;return after()}AC=null;let s=out.selectionStart,e=out.selectionEnd;if(s===e&&s>0)s-=/[\udc00-\udfff]/.test(out.value[s-1])?2:1;out.setRangeText('',s,e,'end');after()}
+function sug(){const w=cw().toLowerCase(),d=D[S.lang];let r;if(w){const prefix=d.a.filter(x=>x.startsWith(w)&&x!==w).slice(0,3);const ranked=candidates(w,d,3).map(x=>x.word);r=[...new Set([...prefix,...ranked])].slice(0,3);if(!r.length)r=[cw()]}else{const m=out.value.slice(0,out.selectionStart).match(/(\p{L}+)\s+$/u);const learned=m&&BIGRAM[m[1].toLowerCase()];const personal=learned?Object.entries(learned).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,3):[];r=personal.length?personal:(m&&NX[m[1].toLowerCase()])||NXD[S.lang]}
 SG.style.display=S.sg&&S.sp&&!PLAIN?'flex':'none';SG.innerHTML='';r.slice(0,3).forEach(x=>{const b=document.createElement('button');b.textContent=x;SG.appendChild(b)})}
 SG.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();au();const x=b.textContent,w=cw();snd('k');if(w)out.setRangeText(caseLike(w,x),out.selectionStart-w.length,out.selectionStart,'end');ins((w?'':S.shift?x[0].toUpperCase()+x.slice(1):x)+' ')});
 /* ---------- раскладка ---------- */
@@ -355,12 +409,13 @@ if(a=='all'){Android.selectAll();toast('Выделено всё');return 1}
 return 0}
 function chipify(){pn.querySelectorAll('select').forEach(s=>{const row=s.closest('.pr'),w=mk('div','chp');[...s.options].forEach(o=>{const b=mk('button','pb'+(o.value==s.value?' on':''),o.textContent);b.onclick=()=>{s.value=o.value;w.querySelectorAll('.pb').forEach(x=>x.classList.toggle('on',x==b));s.dispatchEvent(new Event('change',{bubbles:true}))};w.append(b)});s.style.display='none';if(row){row.classList.add('sl');row.append(w)}else s.after(w)})}
 window.PK={
+refreshSettings(){try{const z=JSON.parse(Android.getSettings());if(z.theme)S.t=z.theme;if(z.height!=null)S.kh=+z.height;if(z.quality!=null)S.q=String(z.quality);if(z.effects!=null)S.fx=z.effects;if(z.spellcheck!=null)S.sp=+z.spellcheck;if(z.autocorrect!=null)S.ac=+z.autocorrect;if(z.suggestions!=null)S.sg=+z.suggestions;if(z.instantCorrection!=null)S.inst=+z.instantCorrection;if(z.keyAnimationStyle)S.ka=z.keyAnimationStyle;if(z.keyAnimation===false)S.ka='none';if(z.punctuation!=null)S.pc=+z.punctuation;if(z.autoCapitalization!=null)S.cap=+z.autoCapitalization;if(z.sound!=null)S.snd=+z.sound;if(z.vibration!=null)S.vib=+z.vibration;if(z.clipboardHistory!=null)S.cb=+z.clipboardHistory;if(z.accentHue!=null)HUE=S.hue=+z.accentHue;if(z.soundVolume!=null)S.vol=+z.soundVolume;if(z.translatorTarget)TL=z.translatorTarget;document.documentElement.style.setProperty('--h',HUE);apply();setTheme(S.t);size();sug();},
 translationStatus(message){const z=$('#trresult');if(z)z.textContent=message;toast(message)},translationResult(value){RS=value;const z=$('#trresult');if(z)z.textContent=value;toast('Перевод готов')},
 start(o){PLAIN=o.plain?1:0;AC=null;PK.sync(o.text);if(o.num){if(S.mode!='sym'){S.mode='sym';build()}PKN=1}else if(PKN){PKN=0;S.mode='abc';build()}sug()},
 sync(t){out.value=t||'';out.setSelectionRange(out.value.length,out.value.length);AC=null;after()},
 vis(v){HID=v?0:1;if(v)bgDirty=1}};
 if(IME){
-navigator.vibrate=p=>{try{Android.vibrate([].concat(p).join(','))}catch(_){}return true};
+navigator.vibrate=p=>{if(!S.vib)return false;try{Android.vibrate([].concat(p).join(','))}catch(_){}return true};
 const srt=out.setRangeText.bind(out);
 out.setRangeText=function(rep,s,e,m){const cur=out.selectionStart;if(typeof s!='number'){s=out.selectionStart;e=out.selectionEnd}const tail=e<=cur?out.value.slice(e,cur):'',del=Math.max(0,cur-s);srt(rep,s,e,m);try{if(del)Android.deleteBefore(del);const add=rep+tail;if(add)Android.commit(add)}catch(_){}}}
 /* ---------- запуск ---------- */
