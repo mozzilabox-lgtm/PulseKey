@@ -343,7 +343,8 @@ if(a=='all'){Android.selectAll();toast('Выделено всё');return 1}
 return 0}
 function chipify(){pn.querySelectorAll('select').forEach(s=>{const row=s.closest('.pr'),w=mk('div','chp');[...s.options].forEach(o=>{const b=mk('button','pb'+(o.value==s.value?' on':''),o.textContent);b.onclick=()=>{s.value=o.value;w.querySelectorAll('.pb').forEach(x=>x.classList.toggle('on',x==b));s.dispatchEvent(new Event('change',{bubbles:true}))};w.append(b)});s.style.display='none';if(row){row.classList.add('sl');row.append(w)}else s.after(w)})}
 window.PK={
-translationStatus(message){const z=$('#trresult');if(z)z.textContent=message;toast(message)},translationResult(value){RS=value;const z=$('#trresult');if(z)z.textContent=value;toast('Перевод готов')},\nstart(o){PLAIN=o.plain?1:0;AC=null;PK.sync(o.text);if(o.num){if(S.mode!='sym'){S.mode='sym';build()}PKN=1}else if(PKN){PKN=0;S.mode='abc';build()}sug()},
+translationStatus(message){const z=$('#trresult');if(z)z.textContent=message;toast(message)},translationResult(value){RS=value;const z=$('#trresult');if(z)z.textContent=value;toast('Перевод готов')},
+start(o){PLAIN=o.plain?1:0;AC=null;PK.sync(o.text);if(o.num){if(S.mode!='sym'){S.mode='sym';build()}PKN=1}else if(PKN){PKN=0;S.mode='abc';build()}sug()},
 sync(t){out.value=t||'';out.setSelectionRange(out.value.length,out.value.length);AC=null;after()},
 vis(v){HID=v?0:1;if(v)bgDirty=1}};
 if(IME){
